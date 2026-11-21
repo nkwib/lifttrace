@@ -66,6 +66,31 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **Diary superset sheet is translated and counts correctly.** Its confirm button was hardcoded English and said "(1 exercises)".
+- **New program sheet fields are labelled for screen readers.** Name, Goal and Weeks now have linked labels.
+- **The Diary NOW badge is readable.** The set label on the next-set strip had 4.2:1 contrast; it now meets the 4.5:1 AA minimum.
+- **Diary calendar selected day is readable.** The selected day (today included) is a darker orange so its white number passes contrast.
+- **Android Local restore errors are translated.** A failed restore shows only the translated message instead of appending the raw English parser error.
+- **Android Local restore keeps a full safety copy.** The snapshot taken before a restore now includes photos and media, and old ones are pruned to your backup retention.
+- **A program day saved offline keeps a trimmed name and can't be blank.** A blank name was queued and refused on every sync; it is now refused on the spot, as online.
+- **Assisted lifts drop the e1RM line on the PR card.** The exercise page showed an estimated 1RM under the weight PR, which is meaningless when the weight is assistance.
+- **Diary counts all cardio days.** The streak, week strip and calendar only saw the newest 500 cardio sessions, so older cardio days showed as rest days.
+- **Track Cardio flip refreshes Statistics days.** On 1Y and All, turning Track Cardio on or off kept the old trained days until the reload finished.
+- **Screen readers no longer read icon names.** Icon ligature text ("dashboard", "close", "arrow_back") inside buttons, links and tabs is now hidden from assistive tech, so controls are announced by their label only.
+- **Settings text meets contrast on the selected channel, the danger zone label and primary buttons.** The selected update channel, the Danger zone label (light theme) and the update button label (dark theme) were below 4.5:1.
+- **Setup wizard update-check switch has a name.** Screen readers now announce "Check for updates automatically" instead of a bare button.
+- **Progress photo thumbnails have an accessible name.** Each thumbnail button is labeled with its date, including before the image has loaded.
+- **Empty Diary day refreshes its recent workouts after a sync.** Workouts synced for other dates now appear in the list without reopening the page.
+- **Statistics trained days count all cardio.** On 1Y and All, and in the year heatmap, only the newest 500 cardio sessions were counted, so older cardio days showed as rest days.
+- **Statistics after midnight loads the new day.** A page left open past midnight reloaded yesterday's range on sync or when the tab came back.
+- **Trace Retry only shows on the last error.** After later replies, an old error no longer offers Retry, which resent its message out of order.
+- **Trace history is saved in Android Local mode.** Messages were never written to the device, so Trace reopened empty.
+- **Trace timeouts no longer show as "This needs a connection".** When a Trace request runs out of time it now says Trace didn't get an answer in time.
+- **Assisted machine lifts no longer get an e1RM trend or rep-max table.** The check looked at a load type the server never sets; it now uses the equipment.
+- **Light theme text contrast.** Accent chips and tinted pills, the profile role badge and danger text in Settings now reach 4.5:1; the exercise chart mode toggle is readable in both themes.
+- **Unnamed form fields get names.** The Profile gender and Settings dropdowns and the Accept invite password fields are now labeled for screen readers.
+- **Program day cards work with screen readers.** A day card is no longer a button wrapped around buttons; the day name is the button.
+- **Long exercise names no longer push the row off-screen.** In the Exercises list on narrow phones the name ellipsizes, and the CUSTOM chip and chevron stay visible.
 - **Exercise page follows the URL.** Going from one exercise to another (link or back/forward) now loads the new exercise instead of keeping the old one.
 - **Add Exercise picker opens again.** It crashed with "_ is not defined" because of a missing i18n import, so exercises could not be added from the Diary.
 - **Workout editor header fits phones.** The title no longer pushes Save off-screen and widens the page.

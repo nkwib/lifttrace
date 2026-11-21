@@ -106,9 +106,9 @@
 
 {#if visible}
   <button class="section-toggle" on:click={onToggle}>
-    <span class="si"><span class="material-symbols-rounded">fitness_center</span></span>
+    <span class="si"><span class="material-symbols-rounded" aria-hidden="true">fitness_center</span></span>
     <span class="section-name">{$_('settings.workout.section')}</span>
-    <span class="material-symbols-rounded chevron" class:rotated={expanded}>expand_more</span>
+    <span class="material-symbols-rounded chevron" class:rotated={expanded} aria-hidden="true">expand_more</span>
   </button>
   {#if expanded}
     <div class="section-body" transition:slide={{ duration: 180 }}>
@@ -119,7 +119,7 @@
             <span class="setting-label">{$_('settings_workout.goals.weekly')}</span>
             <span class="setting-hint">{$_('settings_workout.goals.weekly_desc')}</span>
           </div>
-          <select class="form-select-sm" bind:value={$weeklyWorkoutGoal}>
+          <select aria-label={$_('settings_workout.goals.weekly')} class="form-select-sm" bind:value={$weeklyWorkoutGoal}>
             {#each [2,3,4,5,6,7] as n}
               <option value={n}>{$_('settings_workout.goals.weekly_option', { values: { n } })}</option>
             {/each}
@@ -201,7 +201,7 @@
             <span class="setting-label">{$_('settings_workout.logging.reorder')}</span>
             <span class="setting-hint">{$_('settings_workout.logging.reorder_desc')}</span>
           </div>
-          <select class="form-select-sm" bind:value={$exerciseReorderMethod}>
+          <select aria-label={$_('settings_workout.logging.reorder')} class="form-select-sm" bind:value={$exerciseReorderMethod}>
             <option value="both">{$_('settings_workout.logging.reorder_both')}</option>
             <option value="drag">{$_('settings_workout.logging.reorder_drag')}</option>
             <option value="buttons">{$_('settings_workout.logging.reorder_buttons')}</option>
@@ -241,7 +241,7 @@
               <span class="setting-label">{$_('settings_workout.logging.effort_scale')}</span>
               <span class="setting-hint">{$_('settings_workout.logging.effort_scale_desc')}</span>
             </div>
-            <select class="form-select-sm" bind:value={$effortScale}>
+            <select aria-label={$_('settings_workout.logging.effort_scale')} class="form-select-sm" bind:value={$effortScale}>
               <option value="rpe">{$_('settings_workout.logging.effort_rpe')}</option>
               <option value="rir">{$_('settings_workout.logging.effort_rir')}</option>
             </select>
@@ -264,7 +264,7 @@
               <span class="setting-label">{$_('settings_workout.rest.duration')}</span>
               <span class="setting-hint">{$_('settings_workout.rest.duration_desc')}</span>
             </div>
-            <select class="form-select-sm" bind:value={$restDuration}>
+            <select aria-label={$_('settings_workout.rest.duration')} class="form-select-sm" bind:value={$restDuration}>
               {#each [30,45,60,75,90,120,150,180,240,300] as s}
                 <option value={s}>{s >= 60 ? `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}` : $_('settings_workout.rest.duration_seconds', { values: { s } })}</option>
               {/each}
@@ -326,11 +326,11 @@
                           <span class="tone-desc">{(TONE_LABELS[tone.id] || tone).desc}</span>
                         </div>
                         {#if $restAlertToneId === tone.id}
-                          <span class="material-symbols-rounded tone-selected">check_circle</span>
+                          <span class="material-symbols-rounded tone-selected" aria-hidden="true">check_circle</span>
                         {/if}
                       </button>
                       <button class="tone-preview" on:click={() => previewRestTone(tone.id)} title={$_('settings_workout.rest.preview')}>
-                        <span class="material-symbols-rounded">play_arrow</span>
+                        <span class="material-symbols-rounded" aria-hidden="true">play_arrow</span>
                       </button>
                     </div>
                   {/each}

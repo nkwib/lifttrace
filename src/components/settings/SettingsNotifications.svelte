@@ -98,9 +98,9 @@
 
 {#if visible}
   <button class="section-toggle" on:click={onToggle}>
-    <span class="si"><span class="material-symbols-rounded">notifications</span></span>
+    <span class="si"><span class="material-symbols-rounded" aria-hidden="true">notifications</span></span>
     <span class="section-name">{$_('settings.notifications.section')}</span>
-    <span class="material-symbols-rounded chevron" class:rotated={expanded}>expand_more</span>
+    <span class="material-symbols-rounded chevron" class:rotated={expanded} aria-hidden="true">expand_more</span>
   </button>
   {#if expanded}
     <div class="section-body" transition:slide={{ duration: 180 }}>
@@ -141,7 +141,7 @@
             <span class="setting-label">{$_('settings_notifications.push.push_service')}</span>
             <span class="setting-hint">{$_('settings_notifications.push.push_service_desc')}</span>
           </div>
-          <select class="form-select-sm" bind:value={$notifPushService}>
+          <select aria-label={$_('settings_notifications.push.push_service')} class="form-select-sm" bind:value={$notifPushService}>
             <option value="none">{$_('settings_notifications.push.option_none')}</option>
             <option value="apprise">{$_('settings_notifications.push.option_apprise')}</option>
             <option value="gotify">{$_('settings_notifications.push.option_gotify')}</option>
@@ -165,7 +165,7 @@
                 <input class="form-input" style="flex:1" type="password" bind:value={$gotifyToken} on:focus={selectSecret} placeholder={$_('settings_notifications.push.gotify_token_ph')} />
               {/if}
               <button class="btn-icon-toggle" on:click={() => pushShowToken = !pushShowToken} title={pushShowToken ? $_('settings_notifications.push.hide') : $_('settings_notifications.push.show')}>
-                <span class="material-symbols-rounded">{pushShowToken ? 'visibility_off' : 'visibility'}</span>
+                <span class="material-symbols-rounded" aria-hidden="true">{pushShowToken ? 'visibility_off' : 'visibility'}</span>
               </button>
             </div>
           </div>
@@ -189,7 +189,7 @@
                 <input class="form-input" style="flex:1" type="password" bind:value={$ntfyToken} on:focus={selectSecret} placeholder={$_('settings_notifications.push.ntfy_token_ph')} />
               {/if}
               <button class="btn-icon-toggle" on:click={() => pushShowToken = !pushShowToken} title={pushShowToken ? $_('settings_notifications.push.hide') : $_('settings_notifications.push.show')}>
-                <span class="material-symbols-rounded">{pushShowToken ? 'visibility_off' : 'visibility'}</span>
+                <span class="material-symbols-rounded" aria-hidden="true">{pushShowToken ? 'visibility_off' : 'visibility'}</span>
               </button>
             </div>
           </div>
@@ -355,7 +355,7 @@
             </div>
             <div class="setting-row">
               <span class="setting-label">{$_('settings_notifications.summaries.delivery_day')}</span>
-              <select class="form-select-sm" bind:value={$weeklySummaryDay}>
+              <select aria-label={$_('settings_notifications.summaries.delivery_day')} class="form-select-sm" bind:value={$weeklySummaryDay}>
                 {#each [$_('settings_notifications.summaries.day_sun'), $_('settings_notifications.summaries.day_mon'), $_('settings_notifications.summaries.day_tue'), $_('settings_notifications.summaries.day_wed'), $_('settings_notifications.summaries.day_thu'), $_('settings_notifications.summaries.day_fri'), $_('settings_notifications.summaries.day_sat')] as d, i}
                   <option value={i}>{d}</option>
                 {/each}

@@ -9,7 +9,7 @@
   import { weightUnit, exerciseDistanceUnits } from '../stores/settings.js';
   import { setKind, SET_TYPE_FIELD, fmtSetAmount, fromMeters, distanceUnitOf, setReps } from '../lib/workout.js';
   import { detectStall } from '../lib/progression.js';
-  import { exerciseWeightPr, sessionE1rms } from '../lib/history-set.js';
+  import { exerciseWeightPr, isAssisted, sessionE1rms } from '../lib/history-set.js';
   import { showError, showSuccess } from '../stores/toast.js';
   import { confirmDialog } from '../stores/confirmDialog.js';
   import ExerciseInfo from '../components/exercises/ExerciseInfo.svelte';
@@ -152,7 +152,7 @@
     if (!top) return null;
     const amount = fmtSetAmount(detailKind, best, detailUnit);
     return { label: atWeight ? `${amount} @ ${atWeight} ${$weightUnit}` : amount, date: prDate };
-  })() : exerciseWeightPr(history, $weightUnit, (v, u) => $_('exercise_info.e1rm', { values: { value: v, unit: u } }));
+  })() : exerciseWeightPr(history, $weightUnit, isAssisted(exercise) ? null : (v, u) => $_('exercise_info.e1rm', { values: { value: v, unit: u } }));
 
   // Per-session top set for the inline progress chart. Oldest first so the
   // chart reads left-to-right chronologically. Limited to the last 24
@@ -162,7 +162,7 @@
   let chartMode = 'top';
   let _modeFor = params.id;
   $: if (params.id !== _modeFor) { _modeFor = params.id; chartMode = 'top'; }
-  $: e1rmSeries = detailTimed || exercise?.load_type === 'assisted' ? [] : sessionE1rms(history);
+  $: e1rmSeries = detailTimed || isAssisted(exercise) ? [] : sessionE1rms(history);
   $: canE1rm = e1rmSeries.length >= 2;
   $: showE1rm = canE1rm && chartMode === 'e1rm';
 
@@ -225,21 +225,21 @@
 <div class="page">
   <header class="page-header ed-header">
     <button class="back-btn" on:click={() => window.history.length > 1 ? window.history.back() : push('/exercises')} aria-label={$_('common.back')}>
-      <span class="material-symbols-rounded">arrow_back</span>
+      <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
     </button>
     <h1>{exercise?.name || $_('routes.exercise_detail.title')}</h1>
     <div class="ed-actions">
     {#if exercise}
       <button class="header-btn" on:click={handleExport} disabled={exporting} title={$_('exercise_detail.share_json')} aria-label={$_('exercise_detail.share_json')}>
-        <span class="material-symbols-rounded">{exporting ? 'hourglass_top' : 'share'}</span>
+        <span class="material-symbols-rounded" aria-hidden="true">{exporting ? 'hourglass_top' : 'share'}</span>
       </button>
     {/if}
     {#if isCustom}
       <button class="header-btn" on:click={() => showEditor = true} title={$_('common.edit')} aria-label={$_('exercise_detail.edit_exercise')}>
-        <span class="material-symbols-rounded">edit</span>
+        <span class="material-symbols-rounded" aria-hidden="true">edit</span>
       </button>
       <button class="header-btn danger" on:click={removeExercise} title={$_('common.delete')} aria-label={$_('exercise_detail.delete_exercise')}>
-        <span class="material-symbols-rounded">delete</span>
+        <span class="material-symbols-rounded" aria-hidden="true">delete</span>
       </button>
     {/if}
     </div>
@@ -252,7 +252,7 @@
   {:else if exercise}
     <div class="content">
       <button class="log-today-btn" on:click={logToday}>
-        <span class="material-symbols-rounded">add_circle</span>
+        <span class="material-symbols-rounded" aria-hidden="true">add_circle</span>
         {$_('exercise_detail.log_today')}
       </button>
 
@@ -315,7 +315,7 @@
                 {#if workingMedia($failedMedia, s.gif_url, s.img_url)}
                   <img class="similar-img" src={resolveAssetUrl(workingMedia($failedMedia, s.gif_url, s.img_url))} alt="" loading="lazy" data-media={workingMedia($failedMedia, s.gif_url, s.img_url)} on:error={(e) => mediaFailed(e.currentTarget.dataset.media)} />
                 {:else}
-                  <span class="similar-img-fallback material-symbols-rounded">fitness_center</span>
+                  <span class="similar-img-fallback material-symbols-rounded" aria-hidden="true">fitness_center</span>
                 {/if}
                 <div class="similar-info">
                   <span class="similar-name">{s.name}</span>
@@ -331,7 +331,7 @@
     </div>
   {:else}
     <div class="load-error">
-      <span class="material-symbols-rounded">error_outline</span>
+      <span class="material-symbols-rounded" aria-hidden="true">error_outline</span>
       <p>{$_('exercise_detail.load_failed')}</p>
       {#if loadError}<p class="err-detail">{loadError}</p>{/if}
       <div class="err-actions">
@@ -407,7 +407,7 @@
   }
   .chart-mode { display: inline-flex; gap: 2px; padding: 2px; margin-bottom: 8px; background: var(--surface-2); border-radius: var(--radius-md, 8px); }
   .chart-mode-btn { border: 0; background: transparent; color: var(--text-3); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
-  .chart-mode-btn.active { background: var(--accent); color: var(--on-accent, #fff); }
+  .chart-mode-btn.active { background: var(--accent-ink); color: var(--accent-text); }
   .chart-hint { font-size: 11px; color: var(--text-3); margin: 6px 0 0; }
   .loading { text-align: center; padding: 48px; color: var(--text-3); }
   .load-error { text-align: center; padding: 48px 24px; color: var(--text-3); }
