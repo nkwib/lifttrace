@@ -55,9 +55,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Failed settings saves tell you.** If the server refuses a setting change (an error, not offline or signed out), a toast says so, at most once every 30 seconds.
 - **Weekly charts for Sunday-start users.** Volume and frequency charts no longer show zero bars when the week starts on Sunday, and Statistics reloads when the setting changes.
 - **Keep-Awake follows the workout, not the page, and is on by default.** The screen stays on from your first logged set on today's workout until you finish it or leave the Diary, then is released. Stored choices are unchanged; new installs and anyone who never touched it now get it on.
-
-### Changed
-
 - **Supersets in the Diary go round by round.** The sets used to be listed one exercise after the other (A, A, A, B, B, B), so every set meant scrolling to the other exercise, worse with three or more. Now the exercises sit at the top as A, B, C, with their load type, targets, coach notes and actions, and the sets below go A, B, C for round 1, then round 2, and so on, the order they are lifted in. The round you're on is highlighted with the next set marked, each row shows what you lifted in that round last time, and a finished round folds to one line (tap it to open it again). Add Round gives every exercise one more set. Rounds follow the round numbers you set on uneven supersets, the same as the rest timer. Folded, a superset shows its exercises by name and the round you're on.
 - **Pages load faster on a phone.** The server now compresses what it sends (gzip or Brotli): the app's code and styles about a quarter of the size, and the larger lists, such as the exercise library or a year of workouts, far smaller. Behind a proxy that already compresses, nothing changes.
 - **Pictures load with less work on the server.** Exercise images and other uploads are now served before the sign-in check, which never decided anything for them, so each one no longer costs a token check and an account lookup. Progress photos stay private as before.
@@ -66,7 +63,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **The Android app does less in the background.** It set its training reminders again after every sync, every 30 seconds while open, even when nothing changed. Now only when a sync brings workouts or excused days, when you train, and when you come back to the app; and opening the app no longer waits for them. A cardio session logged on the web moves your reminders the next time you open the app.
 - **Logging a set asks the server one thing less.** After each save the Diary read the day's whole list of workouts again just to update the tabs above it; the save's own answer already has what they show.
 - **The Diary opens faster.** For its calendar dots, week strip and streak it read every workout of the past year in full, over a megabyte with two years of training, on each visit. It now reads one line per workout, whether it was a training day: about 20 KB.
-- **Statistics opens faster.** It read every workout of the past year on each visit, whatever the range. It now reads the range on screen and the one before it (for the change from last period), or the heatmap's 90 days when that's longer. All still reads the latest 365 workouts.
 
 ### Fixed
 

@@ -1,18 +1,16 @@
 /**
- * Statistics reads the workouts of its range, not a year's: the range and
- * the one before it (the change from last period) or the heatmap's 91 days,
- * whichever is longer (GET /api/workout/recent?days=N). A year of whole
- * workouts was over a megabyte on every visit with two years of training.
+ * GET /api/workout/recent?days=N bounds the window by date. The Statistics
+ * client side of this was not kept on lab-next: its loader does not rerun
+ * on a range change there.
  */
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { shiftDate } from '../src/lib/trained-day.js';
 
-const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 let db = null, dir = null, server = null, base = null;
 try {
@@ -42,12 +40,4 @@ test('days=N leaves out workouts older than the last N days, with a day to spare
   assert.equal((await dates('limit=365&days=0')).length, 6);
   // The limit still applies.
   assert.equal((await dates('limit=2&days=30')).length, 2);
-});
-
-test('Statistics asks for its range and the one before, or the heatmap\'s 91 days', () => {
-  const stats = read('../src/routes/Statistics.svelte');
-  assert.match(stats, /const back = RANGES\[range\] \? Math\.max\(2 \* RANGES\[range\], 90\) : null;/);
-  assert.match(stats, /fetch\(`\/api\/workout\/recent\?limit=365\$\{back \? `&days=\$\{back\}` : ''\}`/);
-  // The heatmap is the 91 days the window covers at the least.
-  assert.match(stats, /heatmapDays = Array\.from\(\{ length: 91 \}/);
 });

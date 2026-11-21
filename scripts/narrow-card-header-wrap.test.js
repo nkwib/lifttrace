@@ -15,5 +15,5 @@ test('ExerciseCard header wraps actions below the name at 320px', () => {
 test('SupersetCard header labels do not wrap', () => {
   const s = rd('SupersetCard.svelte');
   assert.match(rule(s, '.superset-header'), /flex-wrap:\s*wrap/);
-  for (const c of ['.ss-label', '.ss-count', '.ss-progress']) assert.match(rule(s, c), /white-space:\s*nowrap/);
+  for (const c of ['.ss-label', '.ss-progress']) assert.match(rule(s, c), /white-space:\s*nowrap/);
 });

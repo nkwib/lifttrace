@@ -367,8 +367,7 @@
       </div>
       <div class="ss-meta">
         <span class="ss-progress">{$_('superset_card.sets_progress', { values: { done: completedSets, total: totalSets } })}</span>
-        <button class="ss-remove-btn tap" on:click|stopPropagation={() => dispatch('removeSuperset', supersetId)}
-          title={$_('superset_card.remove_superset')} aria-label={$_('superset_card.remove_superset')}>
+        <button class="ss-remove-btn tap" on:click|stopPropagation={() => dispatch('removeSuperset', supersetId)} title={$_('superset_card.remove')} aria-label={$_('superset_card.remove')}>
           <span class="material-symbols-rounded" aria-hidden="true">close</span>
         </button>
         <button type="button" class="ss-toggle tap" aria-expanded={expanded} aria-label={$_('diary_extra.toggle_section', { values: { name: exercises.map((e) => e.exercise_name).join(', ') } })}
@@ -526,8 +525,7 @@
               </button>
             {:else}
               <div class="ss-round warmups" transition:slide={{ duration: 160 }}>
-                <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-                <div class="ss-round-head" class:clickable={warmupsDone} on:click={() => warmupsDone && toggleRound('w')}>
+                <div class="ss-round-head" class:clickable={warmupsDone} use:pointerClick={() => warmupsDone && toggleRound('w')}>
                   <span class="ss-round-title">{$_('superset_card.warmups')}</span>
                   {#if warmupsDone}<span class="material-symbols-rounded ss-round-fold" aria-hidden="true">expand_less</span>{/if}
                 </div>
@@ -568,8 +566,7 @@
               </button>
             {:else}
               <div class="ss-round" class:current={round.number === layout.current} transition:slide={{ duration: 160 }}>
-                <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-                <div class="ss-round-head" class:clickable={round.done} on:click={() => round.done && toggleRound(round.number)}>
+                <div class="ss-round-head" class:clickable={round.done} use:pointerClick={() => round.done && toggleRound(round.number)}>
                   <span class="ss-round-title">{$_('superset_card.round', { values: { n: round.number } })}</span>
                   {#if round.done}<span class="material-symbols-rounded ss-round-fold" aria-hidden="true">expand_less</span>{/if}
                 </div>
@@ -640,7 +637,7 @@
   .superset-card.all-done { border-color: var(--success); box-shadow: 0 0 0 1px color-mix(in srgb, var(--success) 20%, transparent); }
 
   .superset-header {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px;
     padding: 10px 14px; width: 100%;
     background: linear-gradient(135deg, var(--accent-dim), transparent);
     border: none; border-bottom: 1px solid var(--border);
@@ -668,7 +665,7 @@
     display: flex; align-items: center;
     transition: color var(--dur-fast);
   }
-  .ss-remove-btn:hover { color: var(--danger); }
+  .ss-remove-btn:hover { color: var(--danger-text); }
   .ss-remove-btn .material-symbols-rounded { font-size: 18px; }
 
   /* Per-exercise coach feedback within a superset — sits right under the
@@ -699,7 +696,7 @@
     padding: 1px 8px; border-radius: var(--radius-full); background: var(--surface-2);
     font-variant-numeric: tabular-nums;
   }
-  .ss-round-label.done { color: var(--success); }
+  .ss-round-label.done { color: var(--success-text); }
   /* Folded, the names are what tells one superset from another. */
   .ss-names { display: flex; flex-wrap: wrap; gap: 2px 10px; min-width: 0; }
   .ss-name {
@@ -722,7 +719,7 @@
   .ss-member { padding: 8px 10px 8px 12px; }
   .ss-member + .ss-member { border-top: 1px solid var(--border); }
   .ss-member-head { display: flex; align-items: center; gap: 8px; }
-  .ss-member.done .ss-letter { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); }
+  .ss-member.done .ss-letter { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success-text); }
   .ss-member-info { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
   .ss-member-name-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
   .ss-member-name {
@@ -760,7 +757,7 @@
     padding: 4px; border-radius: var(--radius-sm);
     display: flex; align-items: center;
   }
-  .btn-icon:hover { color: var(--danger); }
+  .btn-icon:hover { color: var(--danger-text); }
 
   .target-chip {
     font-size: 11px; padding: 3px 8px;
@@ -782,8 +779,8 @@
     background: var(--surface-2);
     font-variant-numeric: tabular-nums;
   }
-  .vol-delta.up { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
-  .vol-delta.down { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+  .vol-delta.up { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success-text); }
+  .vol-delta.down { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger-text); }
   .warmup-chip {
     display: inline-flex; align-items: center; gap: 3px;
     font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
@@ -821,7 +818,7 @@
     color: var(--text-2); font-family: inherit; text-align: left; cursor: pointer;
   }
   .ss-round-summary:hover { border-color: var(--success); }
-  .ss-round-check { font-size: 16px; color: var(--success); flex-shrink: 0; }
+  .ss-round-check { font-size: 16px; color: var(--success-text); flex-shrink: 0; }
   .ss-round-sets {
     flex: 1; min-width: 0; font-size: 12px; color: var(--text-2);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
