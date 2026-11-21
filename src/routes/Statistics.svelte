@@ -385,7 +385,11 @@ import { onMount, onDestroy, tick } from 'svelte';
       reportLoad('base', failed.length > 0);
 
       // Heatmap dates + cached full records (the calorie estimator needs
-      // exercises + duration_min, both already in this payload).
+      // exercises + duration_min, both already in this payload). Only as far
+      // back as this page reads them: the range and the one before it (the
+      // change from last period) or the heatmap's 91 days, whichever is
+      // longer. A year of workouts, read on every visit, was over a megabyte
+      // with two years of training. All still reads the latest 365.
       try {
         const recentRaw = await fetchRecentLogs(365);
         if (seq !== _baseSeq) return;

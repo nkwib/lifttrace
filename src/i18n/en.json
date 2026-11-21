@@ -958,7 +958,20 @@
     "delete":                "Delete",
     "cancel":                "Cancel",
     "sets_progress":         "{done}/{total} sets",
-    "remove":                "Remove entire superset"
+    "remove":                "Remove entire superset",
+    "round":                 "Round {n}",
+    "round_of":              "Round {n}/{count}",
+    "rounds_done":           "All rounds done",
+    "warmups":               "Warm-ups",
+    "last":                  "Last {set}",
+    "add_round":             "Add Round",
+    "add_exercise":          "Add Exercise",
+    "remove_superset":       "Remove entire superset",
+    "remove_exercise":       "Remove exercise",
+    "move_up":               "Move up",
+    "move_down":             "Move down",
+    "details":               "View exercise details",
+    "more":                  "More options"
   },
   "muscle_recovery": {
     "title":                 "Muscle Recovery",

@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { parseTrustProxy } from './lib/login-throttle.js';
+import compression from 'compression';
 import { rememberAdminOrigin } from './lib/public-url.js';
 import { corsOrigin } from './lib/cors.js';
 import { framingHeaders, parseFrameAncestors } from './lib/frame-ancestors.js';
@@ -128,6 +129,18 @@ const FRAMING = framingHeaders(process.env.FRAME_ANCESTORS);
 for (const w of parseFrameAncestors(process.env.FRAME_ANCESTORS).warnings) console.warn(`[lifttrace] FRAME_ANCESTORS: ${w}`);
 router.use((req, res, next) => { res.set(FRAMING); next(); });
 
+// gzip/br for the app bundle and JSON (the Docker image has no nginx in
+// front). Not for server-sent events, which must reach the client as each
+// event is written, nor the radio proxy's endless stream; media types that
+// are already compressed are skipped by compression's own filter.
+router.use(compression({
+  filter(req, res) {
+    if (req.path.startsWith('/api/radio-proxy')) return false;
+    if (/^text\/event-stream/i.test(String(res.getHeader('Content-Type') || ''))) return false;
+    return compression.filter(req, res);
+  },
+}));
+
 // Global JSON body limit defaults to 1 MB. The handful of routes that
 // legitimately accept large bodies (full-backup restore, exercise import)
 // use multer's multipart/file uploads with their own per-route caps, so
@@ -185,15 +198,6 @@ router.use((req, res, next) => {
 // page on the same site could do it with the sign-in cookie.
 router.use(crossSiteGuard({ appOrigins: ['https://app.lifttrace.local', 'https://localhost'], warn: (m) => logger.warn(m) }));
 
-router.use(authenticate);
-// Remember the address an admin uses, so emailed links (password reset,
-// invite, sharing) go there instead of to whatever Host a request claims.
-router.use((req, res, next) => {
-  if (req.user?.role === 'admin') rememberAdminOrigin(req);
-  next();
-});
-
-
 // Request logging
 router.use((req, res, next) => {
   const start = Date.now();
@@ -205,8 +209,10 @@ router.use((req, res, next) => {
   next();
 });
 
-// Static uploads — kept BEFORE auth so images are publicly readable
-// (Android WebView can't send Authorization headers on <img src> requests).
+// Static uploads, BEFORE auth so images are publicly readable
+// (Android WebView can't send Authorization headers on <img src> requests)
+// and an image costs no token check or session lookup. authenticate only
+// sets req.user (it refuses nothing), and nothing here reads it.
 const uploadsPath = process.env.UPLOADS_PATH || './uploads';
 // Progress photos are never public. They stay under UPLOADS_PATH so full
 // backup (which walks the whole tree) keeps picking them up, but the only
@@ -230,6 +236,14 @@ router.use('/uploads', (req, res, next) => {
 router.use('/uploads', express.static(uploadsPath, {
   setHeaders(res) { res.set('Cache-Control', 'public, max-age=3600'); res.set(UPLOAD_RESPONSE_HEADERS); }
 }));
+
+router.use(authenticate);
+// Remember the address an admin uses, so emailed links (password reset,
+// invite, sharing) go there instead of to whatever Host a request claims.
+router.use((req, res, next) => {
+  if (req.user?.role === 'admin') rememberAdminOrigin(req);
+  next();
+});
 
 // No-cache API responses
 router.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
