@@ -20,14 +20,19 @@
     ? $_('note_tab.q_name', { values: { name: ask.text } })
     : questionLabel($_, ask.kind, ask.text);
   $: label = (ask, o) => ask.kind === 'name' ? o.name : readingLabel($_, o.id, ask.numbers || [], unit, o.label);
-  // What an answer makes of the entry: "4 × 8 @ 15 kg".
-  function shape(o) {
+  // What an answer makes of the entry: "4 × 8 @ 15 kg", "4 × 0:30", "3 × 10 RPE 8 · 60 s".
+  const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  // Notes are shown only where the answers differ on them (24" as inches is a note, as seconds it is not).
+  function shape(o, ask) {
     const sets = (o.sets || []).filter(s => !s.warmup && !s.drop);
     if (!sets.length) return '';
     const s = sets[0];
-    const reps = s.reps ? s.reps : s.duration ? s.duration + '″' : '';
+    const reps = s.reps ? s.reps : s.duration_sec ? clock(s.duration_sec) : '';
     const load = s.weight ? ` @ ${s.weight} ${unitLabel}` : '';
-    return reps ? `${sets.length} × ${reps}${load}` : $_('note_review.n_sets', { values: { n: sets.length } });
+    const rpe = s.rpe != null ? ` RPE ${s.rpe}` : '';
+    const differ = new Set((ask.options || []).map(x => x.notes || '')).size > 1;
+    const note = differ && o.notes ? ` · ${o.notes}` : '';
+    return (reps ? `${sets.length} × ${reps}${load}` : $_('note_review.n_sets', { values: { n: sets.length } })) + rpe + note;
   }
 </script>
 
@@ -46,7 +51,7 @@
               {@const cur = String(o.id) === String(ask.chosen)}
               <button class="opt" class:cur aria-pressed={cur} on:click={() => dispatch('answer', { askIndex: i, optionId: o.id, keep: cur })}>
                 <span class="o-label">{label(ask, o)}</span>
-                {#if ask.kind !== 'name' && ask.kind !== 'grouping' && shape(o)}<small>{shape(o)}</small>{/if}
+                {#if ask.kind !== 'name' && ask.kind !== 'grouping' && shape(o, ask)}<small>{shape(o, ask)}</small>{/if}
                 {#if cur}<small class="now">{$_('note_review.current')}</small>{/if}
               </button>
             {/each}

@@ -188,8 +188,9 @@ export function withAlias(aliases, exerciseId, text) {
 const CHAIN = /^(\d+(?:[.,]\d+)?)\s*[xX×*]\s*(\d+(?:[.,]\d+)?)(?:\s*[xX×*]\s*(\d+(?:[.,]\d+)?))?/;
 const num = (s) => s == null ? null : parseFloat(String(s).replace(',', '.'));
 
-/** A segment with a sets_or_weight reading applied (on a copy). `src` is the parsed text. */
+/** A segment with a reading applied (on a copy). `src` is the parsed text. */
 export function applyReading(seg, amb, readingId, src = '') {
+  if (amb.kind === 'unit' || amb.kind === 'unknown_token') return applyQuantity(seg, amb, readingId);
   const at = amb.span ? src.slice(amb.span[0]) : '';
   const m = CHAIN.exec(at) || CHAIN.exec(amb.text || '');
   if (!m) return seg;
@@ -205,10 +206,39 @@ export function applyReading(seg, amb, readingId, src = '') {
   return s;
 }
 
-/** The numbers of "15x8" / "15x8x3" at the ambiguity, for labels. */
+// The number a unit or stray-number question is about: "60" of "60s", "24" of 24".
+const LEAD = /\d+(?:[.,]\d+)?/;
+const ambValue = (amb) => num(LEAD.exec(amb.text || '')?.[0]);
+
+/**
+ * A unit ("60s": a load or seconds) or a stray number (a load, reps, or
+ * nothing) read one way. The parser has already applied its suggestion, so
+ * that is undone first; every answer then gives its own segment. Seconds next
+ * to reps, and inches, have no field on a reps set: they go in the notes.
+ */
+function applyQuantity(seg, amb, readingId) {
+  const v = ambValue(amb);
+  if (v == null) return seg;
+  const s = { ...seg };
+  if (amb.kind === 'unit' && amb.suggested === 'load' && s.load === v) s.load = null;
+  if (amb.kind === 'unknown_token' && amb.suggested === 'reps' && s.reps === v) s.reps = null;
+  switch (String(readingId)) {
+    case 'load': s.load = v; break;
+    case 'reps': s.reps = v; break;
+    case 'rpe': s.rpe = v; break;
+    case 'seconds': s.seconds = v; if (s.reps != null) s.note = `${v} s`; break;
+    case 'inches': s.note = String(amb.text).trim(); break;
+    default: break;   // 'ignore': the number is left out
+  }
+  return s;
+}
+
+/** The numbers of "15x8" / "15x8x3" at the ambiguity, for labels; the one number of "60s" or 24". */
 export function ambNumbers(amb, src = '') {
   const m = (amb.span ? CHAIN.exec(src.slice(amb.span[0])) : null) || CHAIN.exec(amb.text || '');
-  return m ? [m[1], m[2], m[3]].filter(Boolean).map(x => x.replace(',', '.')) : [amb.text];
+  if (m) return [m[1], m[2], m[3]].filter(Boolean).map(x => x.replace(',', '.'));
+  const n = LEAD.exec(amb.text || '');
+  return [n ? n[0].replace(',', '.') : amb.text];
 }
 
 // The parser's flags carry no token, and one "asap" can raise two of them (what asap means, and whether it
@@ -273,7 +303,7 @@ export function buildPlan(text, ctx) {
         const k = ambKey(amb, item);
         const chosen = choices[k];
         const reading = chosen || amb.suggested;
-        if (amb.kind === 'sets_or_weight') seg = applyReading(seg, amb, reading, text);
+        if (amb.kind === 'sets_or_weight' || amb.kind === 'unit' || amb.kind === 'unknown_token') seg = applyReading(seg, amb, reading, text);
         if (amb.kind === 'grouping' && reading === 'separate') separate = true;
         ambs.push({ amb, key: k, state: chosen ? 'chosen' : 'pending', reading });
       }
@@ -374,6 +404,7 @@ export function loadIn(seg, unit) {
 function setFrom(seg, unit, laterality) {
   const set = { reps: seg.reps != null && !seg.approx && seg.kind !== 'amrap' ? seg.reps : 0, weight: loadIn(seg, unit), completed: false, notes: '' };
   if (seg.kind === 'amrap') set.amrap = true;
+  if (seg.rpe != null) set.rpe = seg.rpe;
   if (seg.kind === 'hold' || seg.kind === 'time' || (seg.seconds != null && seg.reps == null)) { set.duration_sec = seg.seconds ?? 0; set.reps = 0; }
   if (seg.meters != null) { set.distance_m = seg.meters; set.reps = 0; }
   if (laterality === 'unilateral' && set.reps) { set.reps_l = set.reps; set.reps_r = set.reps; }
@@ -450,7 +481,7 @@ function entriesOf(plan, opts) {
         const setType = setTypeOf(m, row);
         const sets = setsOf(m, block.rounds || (block.kind === 'cardio' ? 1 : n), unit, loadType);
         const notes = [m.res?.variant?.length ? m.res.variant.join(' ') : '', m.hints.equipment === 'ez_bar' ? 'EZ' : m.hints.equipment === 'kettlebell' ? 'kettlebell' : '',
-          seg.loadRaw && seg.load == null ? seg.loadRaw : (seg.loadRaw ? seg.loadRaw : '')].filter(Boolean).join(' · ');
+          seg.loadRaw && seg.load == null ? seg.loadRaw : (seg.loadRaw ? seg.loadRaw : ''), seg.note || ''].filter(Boolean).join(' · ');
         const e = entryOf(row, m.nameText, sets, { seg, notes, loadType, setType, });
         entries.push(e); byKey.set(m.key, e);
         continue;
@@ -515,6 +546,7 @@ function shapeOf(entry, all) {
   return {
     sets: entry.sets, target_sets: entry.target_sets, target_reps: entry.target_reps, target_weight: entry.target_weight,
     ...(entry.target_duration != null ? { target_duration: entry.target_duration } : {}),
+    set_type: entry.set_type || 'reps', notes: entry.notes || '',
     linked: all.filter(x => x.linked_to === entry.uuid).map(x => x.sets),
   };
 }
@@ -567,5 +599,7 @@ export function segSummary(seg, sets, unit = 'kg') {
   const parts = [sets && sets > 1 ? `${sets} × ${reps}` : reps];
   if (seg.load != null) parts.push(`@ ${fmt(seg.load)} ${seg.unitWritten ? (seg.unit === 'lb' ? 'lb' : 'kg') : unit === 'lbs' ? 'lb' : 'kg'}`);
   else if (seg.loadRaw) parts.push(`@ ${seg.loadRaw}`);
+  if (seg.rpe != null) parts.push(`RPE ${fmt(seg.rpe)}`);
+  if (seg.note) parts.push(`· ${seg.note}`);
   return parts.join(' ');
 }

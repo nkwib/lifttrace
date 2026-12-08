@@ -37,6 +37,14 @@ export function answerReview(entries, uuid, askIndex, optionId) {
     changed = { ...changed, sets: keepDone(entry.sets, option.sets), target_sets: option.target_sets,
       target_reps: option.target_reps, target_weight: option.target_weight };
     if (option.target_duration != null) changed.target_duration = option.target_duration;
+    // "60s" read as seconds makes a timed set; back as a load, a reps one again.
+    if (option.set_type) {
+      if (option.set_type !== 'reps') changed.set_type = option.set_type;
+      else { delete changed.set_type; if (option.target_duration == null) delete changed.target_duration; }
+    }
+    // What a reading put in the notes ("24\"", "60 s") follows the answer, unless the notes were edited since.
+    const was = ask.options.find(o => String(o.id) === String(ask.chosen));
+    if (option.notes != null && was && (entry.notes || '') === (was.notes || '')) changed.notes = option.notes;
     let i = 0;
     next = next.map(e => {
       if (e?.linked_to !== uuid) return e;

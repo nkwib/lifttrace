@@ -161,6 +161,35 @@ test('Check in the diary: another reading re-plans the sets, a name renames the 
   assert.equal(dismissReview(held, chin.uuid)[0].review, undefined, 'looks right: the chip goes');
 });
 
+test('a unit or a stray number: every answer gives its own entry, and the diary can switch between them', () => {
+  const plan = (text, choices = {}) => line(text, { choices });
+  const answers = (text) => {
+    const [m] = plan(text).blocks[0].members;
+    const [a] = m.ambs.filter(x => x.amb.kind === 'unit' || x.amb.kind === 'unknown_token');
+    return a.amb.readings.map(r => {
+      const [e] = planToEntries(plan(text, { [a.key]: r.id }), { unit: 'kg', review: false });
+      return [r.id, e.sets[0].reps, e.sets[0].weight, e.sets[0].rpe ?? null, e.notes];
+    });
+  };
+  // "60s" after 3x10: plural dumbbells (a load) or seconds, kept in the notes next to the reps.
+  assert.deepEqual(answers('Squat 3x10 60s'), [['load', 10, 60, null, ''], ['seconds', 10, 0, null, '60 s']]);
+  // "@ 8" with no load yet: a load, or the effort.
+  assert.deepEqual(answers('Squat 3x8 @8'), [['load', 8, 8, null, ''], ['rpe', 8, 0, 8, '']]);
+  // 24" after reps: inches (a box height, in the notes) or seconds.
+  assert.deepEqual(answers('10 squat 24"'), [['inches', 10, 0, null, '24"'], ['seconds', 10, 0, null, '24 s']]);
+  // A number nobody claimed: the load, the reps, or nothing.
+  assert.deepEqual(answers('Squat 3x8 60 70'), [['load', 8, 70, null, ''], ['reps', 70, 60, null, ''], ['ignore', 8, 60, null, '']]);
+
+  // The diary's Check chip offers the same answers with what each makes, and applies the notes with the sets.
+  const [e] = planToEntries(line('10 squat 24"'), { unit: 'kg' });
+  const ask = e.review.asks[0];
+  assert.deepEqual(ask.options.map(o => [o.id, o.notes]), [['inches', '24"'], ['seconds', '24 s']]);
+  const [after] = answerReview([e], e.uuid, 0, 'seconds');
+  assert.equal(after.notes, '24 s');
+  const edited = answerReview([{ ...e, notes: 'box at home' }], e.uuid, 0, 'seconds')[0];
+  assert.equal(edited.notes, 'box at home', 'notes written since are kept');
+});
+
 test('Check in the diary: the grouping question regroups the line it came from', () => {
   const entries = planToEntries(line('Squat 3x5 100, Leg press 3x8 130'), { unit: 'kg' });
   const asks = entries.map(e => e.review?.asks || []);

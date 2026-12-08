@@ -17,6 +17,13 @@ export function readingLabel(_, id, numbers = [], unit = 'kg', fallback = null) 
     case 'sets_x_reps_x_weight': return _('note_tab.reading_sets_x_reps_x_weight', { values });
     case 'separate': return _('note_tab.reading_separate');
     case 'superset': return _('note_tab.reading_superset');
+    // "60s", 24", "@ 8", a stray number: what that one number is.
+    case 'load': return _('note_tab.reading_load', { values });
+    case 'reps': return _('note_tab.reading_reps', { values });
+    case 'rpe': return _('note_tab.reading_rpe', { values });
+    case 'seconds': return _('note_tab.reading_seconds', { values });
+    case 'inches': return _('note_tab.reading_inches', { values });
+    case 'ignore': return _('note_tab.reading_ignore');
     default: return fallback || String(id);
   }
 }
