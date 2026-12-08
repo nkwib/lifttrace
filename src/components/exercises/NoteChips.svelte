@@ -8,7 +8,8 @@
   import { createEventDispatcher } from 'svelte';
   import { _ } from 'svelte-i18n';
   import { ambNumbers, segSummary } from '../../lib/note-plan.js';
-  import { readingLabel, equipmentLabel } from '../../lib/note-labels.js';
+  import { readingLabel } from '../../lib/note-labels.js';
+  import { equipmentLabel } from '../../lib/exercise-labels.js';
   import NoteAsks from './NoteAsks.svelte';
   export let block, library, text, unit = 'kg';
   const dispatch = createEventDispatcher();

@@ -42,20 +42,3 @@ export function dialectLabel(_, id, fallback = null) {
   }
 }
 
-/** An equipment word: a picker bucket ("Barbell") or a note's hint ("ez_bar"). Unknown ones stay as written. */
-export function equipmentLabel(_, key) {
-  switch (String(key || '').toLowerCase()) {
-    case 'barbell': return _('equipment_labels.barbell');
-    case 'bodyweight': return _('equipment_labels.bodyweight');
-    case 'dumbbell': return _('equipment_labels.dumbbell');
-    case 'cable': return _('equipment_labels.cable');
-    case 'machine': return _('equipment_labels.machine');
-    case 'other': return _('equipment_labels.other');
-    case 'kettlebell': return _('equipment_labels.kettlebell');
-    case 'ez_bar': return _('equipment_labels.ez_bar');
-    case 'smith': return _('equipment_labels.smith');
-    case 'band': return _('equipment_labels.band');
-    case 'short_bar': return _('equipment_labels.short_bar');
-    default: return key || '';
-  }
-}

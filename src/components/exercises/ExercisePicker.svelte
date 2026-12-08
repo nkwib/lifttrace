@@ -6,6 +6,7 @@
   import { normalizeEquipment, sortByBucket } from '../../lib/equipment.js';
   import { foldText } from '../../lib/search-text.js';
   import { pickerLibrary, recentExercises, searchLibrary } from '../../lib/picker-library.js';
+  import { categoryLabel, equipmentLabel } from '../../lib/exercise-labels.js';
   import { wideContent } from '../../lib/wide.js';
   import { exerciseWeightPr } from '../../lib/history-set.js';
   import { CATEGORIES } from '../../lib/workout.js';
@@ -59,9 +60,8 @@
     exercises = [...exercises, event.detail];
     select(event.detail);
   }
-  const categoryKeys = { chest: 'statistics.categories.chest', back: 'statistics.categories.back', shoulders: 'statistics.categories.shoulders', arms: 'statistics.categories.arms', legs: 'statistics.categories.legs', core: 'statistics.categories.core', cardio: 'statistics.categories.cardio', other: 'statistics.categories.other' };
   const fallbackLabel = Object.fromEntries(CATEGORIES.map(c => [c.id, c.label]));
-  $: categoryLabel = id => categoryKeys[id] ? $_(categoryKeys[id]) : fallbackLabel[id] || id;
+  $: categoryName = id => categoryLabel($_, id) === id ? fallbackLabel[id] || id : categoryLabel($_, id);
   $: canCreate = search.trim() && !filtered.some(ex => foldText(ex.name) === foldText(search).trim());
   $: library = pickerLibrary(exercises);
   $: recent = recentExercises(library, workouts, $weightUnit, $locale);
@@ -72,6 +72,10 @@
   $: equipmentOptions = [...new Set(categoryRows.flatMap(e => (e.equipment || []).map(normalizeEquipment)).filter(Boolean))].sort(sortByBucket);
   $: filtered = search.trim() ? searchLibrary(library.rows, search) : categoryRows.filter(e => !equipment || e.equipment?.some(eq => normalizeEquipment(eq) === equipment));
   $: { filtered; limit = 50; }
+  // A new search starts at its best match, not wherever the browse list was scrolled to.
+  let resultsEl;
+  $: if (resultsEl) { search; resultsEl.scrollTop = 0; }
+  $: favoriteIds = new Set(favorites.map(f => f.id));
   $: pr = exerciseWeightPr(history, $weightUnit, (v,u) => $_('exercise_info.e1rm', {values:{value:v,unit:u}}));
 </script>
 
@@ -90,13 +94,13 @@
       <input type="search" bind:value={search} aria-label={$_('exercise_picker.find')} placeholder={$_('exercises_page.search_placeholder')} />
     </label>
     <div class="body">
-      <div class="results">
+      <div class="results" bind:this={resultsEl}>
         {#if !search.trim()}
           {#each [[$_('exercise_picker.recent'), [...recent.keys()]], [$_('exercise_picker.favorites'), favorites], [$_('exercise_picker.program'), program]] as [heading, rows]}
             {#if rows.length}
               <h4>{heading}</h4>
               {#each rows as exercise (exercise.id)}
-                <PickerRow {exercise} {select} {details} added={flashes.has(exercise.id)} subtitle={recent.get(exercise) || ''} />
+                <PickerRow {exercise} {select} {details} added={flashes.has(exercise.id)} subtitle={recent.get(exercise) || ''} favorite={favoriteIds.has(exercise.id)} />
               {/each}
             {/if}
           {/each}
@@ -108,7 +112,7 @@
               <div class="chips">
                 {#each ['', ...options] as option}
                   <button aria-pressed={chosen === option} on:click={() => { if (!index) { category = option; equipment = ''; } else equipment = option; }}>
-                    {!option ? $_('exercise_picker.all') : index ? option : categoryLabel(option)}
+                    {!option ? $_('exercise_picker.all') : index ? equipmentLabel($_, option) : categoryName(option)}
                   </button>
                 {/each}
               </div>
@@ -120,7 +124,7 @@
         {/if}
         {#if loading}<p>{$_('common.loading')}</p>{:else if !filtered.length}<p class="empty">{$_('exercise_picker.no_match')}</p>{/if}
         {#each filtered.slice(0,limit) as exercise (exercise.id)}
-          <PickerRow {exercise} {select} {details} added={flashes.has(exercise.id)} />
+          <PickerRow {exercise} {select} {details} added={flashes.has(exercise.id)} favorite={favoriteIds.has(exercise.id)} />
         {/each}
         {#if filtered.length > limit}
           <button class="btn btn-ghost" on:click={() => limit += 50}>{$_('exercise_picker.more')}</button>
@@ -148,9 +152,8 @@
   .tabs span { font-size:18px; }
   .field { padding:0 12px; border:1px solid var(--border); gap:8px; color:var(--text-2); }
   .field:focus-within { border-color:var(--accent); }
-  input,textarea { font:inherit; font-size:16px; color:var(--text-1); }
+  input { font:inherit; font-size:16px; color:var(--text-1); }
   input { min-width:0; flex:1; height:46px; background:transparent; border:0; outline:0; }
-  textarea { min-height:64px; background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-md); padding:10px; }
   .body { display:flex; flex:1; min-height:0; gap:16px; }
   .results,aside { flex:1; min-width:0; overflow-y:auto; overscroll-behavior:contain; }
   h4 { display:flex; align-items:center; justify-content:space-between; margin:13px 0 7px; color:var(--text-2); text-transform:uppercase; font-size:12px; letter-spacing:.08em; }

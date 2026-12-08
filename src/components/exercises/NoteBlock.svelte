@@ -10,7 +10,8 @@
   import { createEventDispatcher } from 'svelte';
   import { _ } from 'svelte-i18n';
   import { ambNumbers, blockAddable, blockSets, blockUnknown, segSummary } from '../../lib/note-plan.js';
-  import { readingLabel, equipmentLabel } from '../../lib/note-labels.js';
+  import { readingLabel } from '../../lib/note-labels.js';
+  import { equipmentLabel } from '../../lib/exercise-labels.js';
   import NoteAsks from './NoteAsks.svelte';
 
   export let block, n = 1, count = 1, library, text, unit = 'kg', state = null, nudge = false;

@@ -23,9 +23,28 @@ export function pickerLibrary(exercises) {
   return { rows: [...groups.values()], byId };
 }
 
+/**
+ * Rows whose name (any language, any alias) has every word of the query,
+ * best match first: the whole name, then a name starting with the query,
+ * then every word starting a word of the name, then anywhere. "lat" finds
+ * Lat machine before Flat bench. Ties keep the library's order.
+ */
 export function searchLibrary(rows, query) {
-  const tokens = nameKey(query).split(' ');
-  return rows.filter(row => [...row.searchNames].some(name => tokens.every(t => name.includes(t))));
+  const q = nameKey(query);
+  const tokens = q.split(' ');
+  const wordStart = tokens.map(t => new RegExp('(?:^|[^a-z0-9])' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  const ranked = [];
+  for (const row of rows) {
+    let best = 4;
+    for (const name of row.searchNames) {
+      if (!tokens.every(t => name.includes(t))) continue;
+      const rank = name === q ? 0 : name.startsWith(q) ? 1 : wordStart.every(re => re.test(name)) ? 2 : 3;
+      if (rank < best) best = rank;
+      if (!best) break;
+    }
+    if (best < 4) ranked.push({ row, best });
+  }
+  return ranked.sort((a, b) => a.best - b.best).map(r => r.row);
 }
 
 export function recentExercises(library, workouts, unit, locale, now = new Date()) {

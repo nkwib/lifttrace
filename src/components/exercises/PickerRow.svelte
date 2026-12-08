@@ -1,12 +1,13 @@
 <script>
   import { _ } from 'svelte-i18n';
   import PickerMedia from './PickerMedia.svelte';
-  export let exercise, select, details, added, subtitle = '';
+  import { exerciseSubtitle } from '../../lib/exercise-labels.js';
+  export let exercise, select, details, added, subtitle = '', favorite = false;
 </script>
 <div class="exercise-row" class:added>
   <button class="exercise-tap" on:click={() => select(exercise)}>
     <PickerMedia {exercise} />
-    <span class="text"><strong>{exercise.name}</strong><small>{subtitle || [exercise.category, ...(exercise.equipment || [])].filter(Boolean).join(' · ')}</small></span>
+    <span class="text"><strong>{#if favorite}<span class="material-symbols-rounded star" aria-hidden="true">star</span>{/if}{exercise.name}</strong><small>{subtitle || exerciseSubtitle($_, exercise)}</small></span>
     <span class="material-symbols-rounded add" aria-hidden="true">{added ? 'check_circle' : 'add_circle'}</span>
   </button>
   <button class="info-btn" aria-label={$_('exercise_picker.view_details', {values:{name:exercise.name}})} on:click={() => details(exercise)}>
@@ -21,5 +22,6 @@
   .text { flex:1; min-width:0; display:grid; }
   strong,small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   strong { font-size:15px; } small { color:var(--text-2); font-size:12px; }
+  .star { font-size:15px; color:var(--accent-ink-2); vertical-align:-2px; margin-right:3px; font-variation-settings:'FILL' 1; }
   .add { color:var(--accent-ink); } .info-btn { width:44px; color:var(--text-2); }
 </style>
