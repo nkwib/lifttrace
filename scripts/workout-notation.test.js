@@ -75,7 +75,7 @@ const OWNER = {
       0: ['run: 1000m'],
       2: ['lat machine: 6r @50', 'trazioni: 6r', '~: 10s [cont]'],
       3: ['multi pulley larghi: 6r @100kg', 'plank con entro dentro braccio: 15r [side]'],
-      4: ['Rematore singolo: 6r @27.5', 'addominali declinati: 20r @20kg'],
+      4: ['Rematore singolo: 6r @27.5 [side]', 'addominali declinati: 20r @20kg'],
       5: ['French press: 8r @10kg', 'tricipiti su panca: 10r'],
       6: ['push down: 8r @45', '~: @35 max [cont]'],
       7: ['push back: 6r @10kg', 'diamond push up: 6r'],
@@ -98,7 +98,7 @@ const OWNER = {
     headers: [1, 2, 5, 6, 7, 11, 12, 13, 16, 17, 20, 21, 23, 24, 25, 28],
     lines: {
       0: ['run: 1000m'],
-      3: ['rematore singolo: 5r @27.5'],
+      3: ['rematore singolo: 5r @27.5 [side]'],
       4: ['trazioni larghe: 5r'],
       8: ['chin up: 6r'],
       9: ['~: 5s [cont]'],
@@ -329,10 +329,11 @@ test('per side: "Z lato" is flagged as a dialect token and applied as x lato', (
   assert.equal(ez.hints.equipment, 'ez_bar');
 });
 
-test('per side is not guessed from "singolo"', () => {
+test('per side: "singolo" / "monopodalico" set perSide where the corpus annotates it', () => {
   const it = item('6 Rematore singolo 27.5');
-  assert.equal(it.perSide, false);
+  assert.equal(it.perSide, true);
   assert.ok(it.tails.includes('unilateral'));
+  assert.equal(item('Glute bridge monopodalico 3x12xgamba').perSide, true);
 });
 
 test('holds and time: 10sec, 30", 45s, 1\'30, 5\' and clock time', () => {
@@ -534,6 +535,73 @@ test('grouping: "+" and "più" group, "," without a header is flagged', () => {
   const ss = parseNotation('push down 8 45, 6 dips 10');
   assert.equal(ss.blocks.length, 1);
   assert.ok(kinds(ss.blocks[0].items[0]).includes('grouping'));
+});
+
+test('grouping: a nameless continuation is not a second exercise', () => {
+  for (const line of ['8 push down 45, ASAP 35', '4x 8 push down 45, ASAP 35']) {
+    const its = items(line);
+    assert.equal(its.length, 2);
+    assert.equal(its[1].continuation, true);
+    assert.ok(its.every(i => !kinds(i).includes('grouping')), `${line}: no grouping question`);
+  }
+});
+
+test('grouping: still asked for two named items, never under a rounds or superset header', () => {
+  assert.ok(items('push down 8 45, 6 dips 10').some(i => kinds(i).includes('grouping')));
+  for (const text of [
+    'tutti superset da 4\nCurl 10 20, Row 10 40',
+    'all supersets of 4\nCurl 10 20, Row 10 40',
+    '4 ss\nCurl 10 20, Row 10 40',
+    '4 ss (\nCurl 10 20, Row 10 40\n)',
+    '4 ss (\nCurl 10 20\nRow 10 40\n)',
+  ]) {
+    assert.ok(items(text).length >= 2, text);
+    assert.ok(items(text).every(i => !kinds(i).includes('grouping')), text);
+  }
+});
+
+test('last set to failure: learnable through dialect "last set"', () => {
+  const text = 'Squat 3x15 45 ultima a cedimento';
+  const q = (it) => it.ambiguities.find(a => a.readings.some(r => r.id === 'all_sets'));
+  assert.ok(q(item(text)), 'asked until learned');
+  const last = item(text, { dialect: { 'last set': 'last_set_failure' } });
+  assert.equal(q(last), undefined);
+  assert.deepEqual(last.segments.map(s => [s.kind, s.sets]), [['work', 2], ['amrap', 1]]);
+  const all = item(text, { dialect: { 'last set': 'all_sets' } });
+  assert.deepEqual(all.ambiguities, []);
+  assert.deepEqual(all.segments.map(s => [s.kind, s.sets]), [['amrap', 3]]);
+  assert.ok(q(item(text, { dialect: { 'last set': 'nonsense' } })), 'only a recognised value silences it');
+});
+
+test('laterality: unilateral / bilateral from markers and tails', () => {
+  const lat = (t) => item(t).laterality;
+  for (const t of ['Curl 3x10 x lato 10', 'Lunge 3x10 per side', 'Row 3x12 each 20', 'Row singolo 3x10 20', 'Leg press monopodalica 3x10',
+    'Press un braccio 3x8 20', 'Press single-arm 3x8 20', 'Press one-arm 3x8 20']) assert.equal(lat(t), 'unilateral', t);
+  assert.equal(lat('Leg curl 3x8 50 doppia', { dialect: { doppia: 'bilateral' } }), 'bilateral');
+  for (const t of ['Row both 3x10', 'Curl entrambe 3x10', 'Curl doppio 3x10']) assert.equal(lat(t), 'bilateral', t);
+  assert.equal(lat('Squat 5x5 100kg'), undefined);
+  assert.ok(!('laterality' in item('Squat 5x5 100kg')) || item('Squat 5x5 100kg').laterality === undefined);
+});
+
+test('cardio lexicon: clear multilingual cardio words make a cardio block', () => {
+  for (const t of ['Comba 3x1min', 'Jump rope 5 min', 'Cuerda 3x2min', 'Cyclette 20 min', 'Bike 30 min', 'Vogatore 3x500m', 'Rower 2000m',
+    'Remo 10 min', 'Ellittica 15 min', 'Treadmill 20 min', 'Tapis roulant 20 min', 'Camminata 30 min', 'Caminata 30 min', 'Corsa 5k',
+    'Run 5k', 'Nuoto 20 min', 'Swim 400m', 'Assault bike 10 min', 'Ski erg 500m', 'Corda 3x2min', 'Salto della corda 3x1min']) {
+    assert.equal(parseNotation(t).blocks[0].kind, 'cardio', t);
+  }
+  assert.equal(parseNotation('Rematore 3x10 40').blocks[0].kind, 'single');
+  assert.equal(parseNotation('Comba 3x1min').blocks[0].items[0].segments[0].seconds, 60);
+});
+
+test('band colour goes to the item notes and the load note, not the name', () => {
+  for (const [text, colour] of [['Trazioni elastico rosso 3x8', 'rosso'], ['Pull up red band 3x8', 'red']]) {
+    const it = item(text);
+    assert.ok(!/rosso|red/i.test(it.name.text), `${text}: name is ${it.name.text}`);
+    assert.ok(it.notes.some(n => n.kind === 'band' && n.text === colour), text);
+    assert.equal(it.segments[0].loadRaw, colour);
+    assert.equal(it.hints.equipment, 'band');
+  }
+  assert.equal(item('Squat con elastico rosso 4x20').name.text, 'Squat con elastico');
 });
 
 test('exercises with no separator at all are split', () => {

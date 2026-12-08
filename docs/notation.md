@@ -33,7 +33,7 @@ Session { title, blocks, unparsed, version: '1' }
 Block   { kind: single | superset | cardio, style, rounds, roundsSource: header | inline | session,
           grouped, items, raw, span, timeCapSeconds, scheme, partialRound }
 Item    { raw, span, name: { text, span } | null, continuation, perSide, segments, tails, hints,
-          ambiguities, notes, label }
+          ambiguities, notes, label, laterality }
 Segment { kind: work | hold | amrap | distance | time, sets, reps, repsRange, approx, load, unit,
           unitWritten, loadRaw, seconds, meters, perSet, rpe, rir, tags }
 Ambiguity { span, text, kind: sets_or_weight | dialect | unknown_token | grouping | unit,
@@ -41,7 +41,7 @@ Ambiguity { span, text, kind: sets_or_weight | dialect | unknown_token | groupin
 ```
 
 Spans are `[start, end)` offsets into the original text. `style`, `timeCapSeconds`,
-`scheme`, `partialRound`, `notes`, `label`, `rpe`, `rir` and `tags` are additions
+`scheme`, `partialRound`, `notes`, `label`, `laterality`, `rpe`, `rir` and `tags` are additions
 to the base contract. Fields are added, never renamed.
 
 ## Supported notation
@@ -75,7 +75,13 @@ reps is flagged (`unit`).
 
 `x lato`, `xlato`, `per leg`, `c/pierna`, `je Bein`, `e/s`, `dx/sx` set
 `perSide`. `32kg each hand` is the load per implement and does not set it.
-`singolo` or `monopodalica` only add the tail `unilateral`.
+`singolo` and `monopodalico/a` also set `perSide` (the corpus annotates per-side reps there)
+and add the tail `unilateral`.
+
+`item.laterality` is `'unilateral'`, `'bilateral'` or absent (undefined), so consumers do not scan tails:
+`unilateral` for per-side markers (`x lato`, `per side`, `each`), `singolo`, `monopodalico/a`, `un braccio`,
+`single-arm`, `one-arm`; `bilateral` for `doppia` (default reading, see Dialects), `doppio`, `entrambe/i`, `both`.
+Per-side wins when both appear. `each hand` (load per implement) leaves it unset.
 
 ### Time, holds, distance, cardio
 
@@ -83,13 +89,20 @@ reps is flagged (`unit`).
 `1km`, `400m`, `2 miles` give `meters`. A segment with reps is never a hold.
 `10sec isom` or `isometria` after a time makes a `hold`. `10x(20s on/40s off)`
 is an interval (the rest goes to `notes`). `rec 90s` goes to `unparsed`.
-A block of only time or distance is `cardio`.
+A block of only time or distance is `cardio`. An item whose whole name is a clear cardio word
+(`comba`, `cuerda`, `corda`, `jump rope`, `cyclette`, `bici`, `bike`, `vogatore`, `rower`, `remo`,
+`ellittica`, `elliptical`, `tapis roulant`, `treadmill`, `camminata`, `walk`, `caminata`, `corsa`, `run`,
+`nuoto`, `swim`, `assault bike`, `ski erg`) gets `hints.category: 'cardio'`, so `Comba 3x1min` is a cardio
+block with `time` segments (not a `hold`). The whole name must match: `remo con barra` is not cardio.
+
+A band colour (`elastico rosso`, `red band`) is kept out of the name: it goes to `notes` (kind `band`),
+to `loadRaw` of the item's segments when they have no load, and `hints.equipment` is `band`.
 
 ### Failure and special sets
 
 - AMRAP: `max`, `AMRAP`, `to failure`, `a cedimento`, `3xAMRAP`, `asap`.
   `3x15 45 ultima a cedimento` splits into 2 normal sets and a last set to
-  failure.
+  failure (flagged `dialect` until learned, see the `last set` key below).
 - Rest-pause: `rest pause 12+5+3` or `12+5+3 rest pause`, a list of mini-sets.
 - Drop sets: `drop set 50/40/30`, a list of loads.
 - `285x1+ (got 6)`: AMRAP-plus with the result.
@@ -101,7 +114,7 @@ A block of only time or distance is `cardio`.
 | Written | Read as |
 | --- | --- |
 | `Curl 3x10 + Row 3x10`, `... più ...` | superset (one block) |
-| `Curl 3x10 20kg, Row 3x10 50kg` | separate lifts when each has its own sets, else a superset; flagged `grouping` either way |
+| `Curl 3x10 20kg, Row 3x10 50kg` | separate lifts when each has its own sets, else a superset; flagged `grouping` either way, but only when two or more items are named (`8 push down 45, ASAP 35` is one exercise plus a continuation: no question) and no rounds / `N ss` header already groups them |
 | `squat 3x5 275 bench 3x5 195` | two exercises with no separator |
 | `tutti superset da 4` | every block below has 4 rounds (`roundsSource: session`) |
 | `4 ss (` ... `)` | one superset of 4 rounds (`roundsSource: header`) |
@@ -138,17 +151,15 @@ the question disappears.
 | `b.c`, `.b.c` | EZ bar (`bilanciere curvo`) | any equipment id, e.g. `ez_bar` |
 | `Z lato` | per side (a typo for `x lato`) | `per_side`, `ez_bar` |
 | `doppia` | both sides together (tail `bilateral`) | any tail |
+| `last set` | `ultima asap` / `ultima a cedimento`: only the last set to failure | `last_set_failure`, `all_sets` (every set to failure) |
 
 ```js
-parseNotation(text, { dialect: { asap: 'amrap', 'z lato': 'per_side' } });
+parseNotation(text, { dialect: { asap: 'amrap', 'z lato': 'per_side', 'last set': 'all_sets' } });
 ```
 
 Only a recognised value silences a question.
 
 ## Known gaps
 
-- `elastico rosso`: the band colour is not extracted into a load note.
-- `Comba 3x1min` is read as a single exercise, not cardio (the word is not known).
-- `singolo` does not set `perSide`: the notation is ambiguous.
 - Rules were tuned on the corpus in `scripts/fixtures/workout-notation/`; the
   tests include fresh inputs, but a corpus score is not a generalisation claim.

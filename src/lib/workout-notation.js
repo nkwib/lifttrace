@@ -86,6 +86,25 @@ const EQUIPMENT = {
   ez: 'ez_bar', sz: 'ez_bar', smith: 'smith', multipower: 'smith',
   elastico: 'band', elastici: 'band', band: 'band', banda: 'band',
 };
+const BAND_COLOURS = new Set([
+  'rosso', 'rossa', 'verde', 'blu', 'azzurro', 'nero', 'nera', 'giallo', 'gialla', 'viola', 'arancione', 'grigio', 'grigia', 'rosa',
+  'red', 'green', 'blue', 'black', 'yellow', 'purple', 'orange', 'grey', 'gray', 'pink',
+  'rot', 'gruen', 'blau', 'schwarz', 'gelb', 'rojo', 'roja', 'azul', 'negro', 'negra', 'amarillo', 'amarilla',
+  'rouge', 'vert', 'bleu', 'noir', 'noire', 'jaune',
+]);
+const isBandWord = (w) => EQUIPMENT[w] === 'band';
+
+// Whole exercise names that are clearly cardio (folded, single spaces). Matched against the whole name only,
+// so "remo con barra" (barbell row) and "farmer walk" are not cardio.
+const CARDIO_NAMES = new Set([
+  'comba', 'cuerda', 'saltar la cuerda', 'cuerda para saltar', 'corda', 'salto della corda', 'salto con la corda', 'jump rope', 'skipping rope',
+  'cyclette', 'bici', 'bike', 'stationary bike', 'assault bike', 'vogatore', 'rower', 'rowing machine', 'remo', 'ski erg', 'skierg',
+  'ellittica', 'elliptical', 'tapis roulant', 'treadmill', 'camminata', 'walk', 'walking', 'caminata',
+  'corsa', 'run', 'running', 'nuoto', 'swim', 'swimming',
+]);
+const UNILATERAL_RE = /\b(?:un braccio|single[- ]?arm|one[- ]?arm)\b/;
+const BILATERAL_RE = /\b(?:doppio|entrambe|entrambi|both)\b/;
+
 const VARIANTS = {
   larghi: 'wide', larghe: 'wide', wide: 'wide', largo: 'wide',
   strette: 'close', stretta: 'close', stretti: 'close', close: 'close', narrow: 'close',
@@ -428,6 +447,18 @@ function lexWord(tokens, j, els, setApprox) {
   if (SETS_WORDS.has(w) && w !== 'set' && els[els.length - 1]?.k === 'n') {
     // "5 Sätze" where the number was lexed first is handled in lexNumber; this guards "sets" alone
   }
+  if (isBandWord(w) && a && a.t === 'word' && BAND_COLOURS.has(fold(a.text))) {
+    // "elastico rosso", "band red": the colour is a load note, the band word stays in the name
+    push('w', tk, { text: tk.text, conn: false, iso: false, rep: false });
+    els.push({ k: 'note', kind: 'band', s: a.s, e: a.e });
+    return j + 1;
+  }
+  if (BAND_COLOURS.has(w) && a && a.t === 'word' && isBandWord(fold(a.text))) {
+    // "red band", "rosso elastico"
+    els.push({ k: 'note', kind: 'band', s: tk.s, e: tk.e });
+    els.push({ k: 'w', s: a.s, e: a.e, text: a.text, conn: false, iso: false, rep: false });
+    return j + 1;
+  }
   push('w', tk, { text: tk.text, conn: CONNECTORS.has(w), iso: ISOM_WORDS.has(w), rep: REPS_WORDS.has(w) });
   return j;
 }
@@ -695,9 +726,17 @@ function interpret(chunk, env) {
     if (EQUIPMENT[f] && !hints.equipment) hints.equipment = EQUIPMENT[f];
     if (VARIANTS[f]) { if (!hints.variant) hints.variant = VARIANTS[f]; addTail(VARIANTS[f]); }
     if (f === 'strict') addTail('strict');
-    if (f === 'singolo' || f === 'monopodalico' || f === 'monopodalica' || f === 'unilateral') addTail('unilateral');
+    if (f === 'singolo' || f === 'monopodalico' || f === 'monopodalica') { addTail('unilateral'); perSide = true; }
+    if (f === 'unilateral') addTail('unilateral');
   }
+  const folded = fold(src.slice(chunk.s, chunk.e));
+  if (UNILATERAL_RE.test(folded)) addTail('unilateral');
+  if (BILATERAL_RE.test(folded)) addTail('bilateral');
+  const laterality = perSide || tails.includes('unilateral') ? 'unilateral' : (tails.includes('bilateral') ? 'bilateral' : undefined);
+  const bandNote = notes.find(n => n.kind === 'band');
+  if (bandNote) hints.equipment = hints.equipment || 'band';
   const name = buildName(els, src);
+  if (name && CARDIO_NAMES.has(fold(name.text).replace(/[-\s]+/g, ' ').trim())) hints.category = 'cardio';
   const equipmentOnly = nameEls.length > 0 && nameEls.every(isEquipmentWord);
 
   // ---- quantities
@@ -914,7 +953,7 @@ function interpret(chunk, env) {
     seg.unitWritten = !!written;
     seg.unit = loaded ? (written || opts.defaultUnit) : null;
     if (seg.perSet) seg.sets = seg.perSet.length;
-    seg.kind = seg.tags.includes('amrap_plus') || seg.amrap ? 'amrap' : segmentKind(seg, els, tails);
+    seg.kind = seg.tags.includes('amrap_plus') || seg.amrap ? 'amrap' : segmentKind(seg, els, tails, hints);
     delete seg.amrap;
     return seg;
   };
@@ -942,10 +981,15 @@ function interpret(chunk, env) {
       segments.push(finish(rp));
     }
   } else if (amrapEl && amrapEl.last && main.sets > 1 && main.reps != null) {
-    const body = { ...main, sets: main.sets - 1, tags: [...main.tags] };
-    const lastSet = { ...main, sets: 1, tags: [...main.tags], amrap: true };
-    segments.push(finish(body), finish(lastSet));
-    flag(amrapEl, 'dialect', [['last_set_failure', 'only the last set to failure'], ['all_sets', 'every set to failure']], 'last_set_failure');
+    const scope = resolveDialect(opts, 'last set', 'last_set_failure', ['last_set_failure', 'all_sets']);
+    if (scope.reading === 'all_sets') {
+      segments.push(finish({ ...main, amrap: true }));
+    } else {
+      const body = { ...main, sets: main.sets - 1, tags: [...main.tags] };
+      const lastSet = { ...main, sets: 1, tags: [...main.tags], amrap: true };
+      segments.push(finish(body), finish(lastSet));
+    }
+    if (!scope.learned) flag(amrapEl, 'dialect', [['last_set_failure', 'only the last set to failure'], ['all_sets', 'every set to failure']], 'last_set_failure');
   } else if (hasContent(main) || perSet) {
     segments.push(finish(main));
   }
@@ -964,17 +1008,19 @@ function interpret(chunk, env) {
     notes,
     label: chunk.label || null,
   };
+  if (laterality) item.laterality = laterality;
+  if (bandNote) for (const sg of segments) if (sg.loadRaw == null && sg.load == null) sg.loadRaw = bandNote.text;
   return { item, explicitSets, equipmentOnly, hasQuantity: hasContent(main) || !!perSet || !!rpl };
 }
 
 const hasContent = (seg) => seg.sets != null || seg.reps != null || seg.repsRange != null || seg.load != null || seg.loadRaw != null
   || seg.seconds != null || seg.meters != null || seg.amrap || seg.rpe != null || seg.rir != null || seg.tags.includes('interval');
 
-function segmentKind(seg, els, tails) {
+function segmentKind(seg, els, tails, hints) {
   if (seg.meters != null && seg.reps == null) return 'distance';
   if (seg.seconds != null && seg.reps == null && !seg.perSet) {
     const isom = tails.includes('isometric');
-    return isom || (seg.sets != null && !seg.tags.includes('interval')) ? 'hold' : 'time';
+    return isom || (seg.sets != null && !seg.tags.includes('interval') && hints.category !== 'cardio') ? 'hold' : 'time';
   }
   return 'work';
 }
@@ -1301,21 +1347,26 @@ function assemble(src, lines, opts, lineMode) {
   // -- helpers closed over the session state ------------------------------
 
   function emitLine(d, chunks, sessionRoundsNow) {
-    if (chunks.length > 1 && !sessionRoundsNow && !d.grouped && d.rounds == null) {
+    // a bare "N ss" line above already says the next line is grouped
+    const announced = pendingGroupRounds != null;
+    pendingGroupRounds = null;
+    if (chunks.length > 1 && !sessionRoundsNow && !d.grouped && d.rounds == null && !announced) {
       // commas between exercises, no header: separate lifts or a superset?
       const probe = chunks.map(c => interpret(c, env));
       const commaOnly = chunks.slice(1).every(c => c.sep && (c.sep.text === ',' || c.sep.implicit));
+      // only two or more NAMED exercises make "superset or separate?" a real question
+      const named = probe.filter(p => p.item.name && !p.equipmentOnly).length >= 2;
       const allOwnSets = probe.every(p => p.explicitSets != null);
       if (commaOnly && allOwnSets) {
         chunks.forEach((c) => {
           const block = buildBlock([c], { rounds: null });
-          block.items[0].ambiguities.push(groupingAmbiguity(src, chunks, 'separate'));
+          if (named) block.items[0].ambiguities.push(groupingAmbiguity(src, chunks, 'separate'));
           emit(block);
         });
         return;
       }
       const block = buildBlock(chunks, { rounds: null, source: 'inline' });
-      if (commaOnly) block.items[0].ambiguities.push(groupingAmbiguity(src, chunks, 'superset'));
+      if (commaOnly && named) block.items[0].ambiguities.push(groupingAmbiguity(src, chunks, 'superset'));
       emit(block);
       return;
     }
