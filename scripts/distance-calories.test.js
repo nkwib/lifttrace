@@ -237,7 +237,7 @@ test('CSV export appends distance_m and calories after duration_sec', async () =
     { exercise_name: 'Bike', set_type: 'calories', sets: [{ reps: 0, weight: 0, calories: 20, completed: true }] },
   ] });
   const [header, bench, row, bike] = csv.trim().split('\r\n').map(l => l.split(','));
-  assert.deepEqual(header.slice(17), ['duration_sec', 'distance_m', 'calories'], 'appended, so positions before stay');
+  assert.deepEqual(header.slice(17, 20), ['duration_sec', 'distance_m', 'calories'], 'appended, so positions before stay');
   assert.deepEqual([bench[7], bench[18], bench[19]], ['5', '', '']);
   assert.deepEqual([row[7], row[18], row[19]], ['', '500', ''], 'no reps, so meters are never summed as reps');
   assert.deepEqual([bike[7], bike[18], bike[19]], ['', '', '20']);

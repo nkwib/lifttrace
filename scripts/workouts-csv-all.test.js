@@ -47,3 +47,17 @@ test('Settings row wiring', () => {
   assert.ok(row > 0 && gate > row, 'export row sits outside the serverEnabled gate');
   assert.match(readFileSync('src/lib/workoutCsv.js', 'utf8'), /lifttrace-workouts-/);
 });
+
+test('a note\'s drop sets and linked holds are marked in columns appended after calories', () => {
+  const w = { date: '2026-12-08', name: 'Pull', exercises: [
+    { uuid: 'p', exercise_id: 1, exercise_name: 'Pull up', superset_id: 's', sets: [{ reps: 6, weight: 0 }, { reps: 0, weight: 0, amrap: true, drop: true, number: 1 }] },
+    { uuid: 'h', exercise_id: 1, exercise_name: 'Pull up', superset_id: 's', linked_to: 'p', link_kind: 'hold', set_type: 'time', sets: [{ duration_sec: 10, weight: 0 }] },
+    { uuid: 'r', exercise_id: 2, exercise_name: 'Row', sets: [{ reps: 8, weight: 40 }] },
+  ] };
+  const [head, ...rows] = workoutToCsv(w, 'kg').csv.trim().split('\r\n').map(l => l.split(','));
+  assert.deepEqual(head.slice(-4), ['calories', 'drop', 'linked_to', 'link_kind'], 'appended, so positional readers keep working');
+  const col = (r, name) => r[head.indexOf(name)];
+  assert.deepEqual(rows.map(r => [col(r, 'exercise_index'), col(r, 'drop'), col(r, 'linked_to'), col(r, 'link_kind')]),
+    [['1', 'false', '', ''], ['1', 'true', '', ''], ['2', 'false', '1', 'hold'], ['3', 'false', '', '']]);
+  assert(rows.every(r => r.length === head.length));
+});

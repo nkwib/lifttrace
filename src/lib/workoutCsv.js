@@ -11,7 +11,7 @@
  *   date, workout, exercise, exercise_index, superset, set_index,
  *   warmup, reps, weight, weight_unit, side, rpe, completed,
  *   set_notes, exercise_notes, workout_notes, workout_duration_min,
- *   duration_sec, distance_m, calories
+ *   duration_sec, distance_m, calories, drop, linked_to, link_kind
  *
  * duration_sec (issue #89) is the hold time for a timed set (plank, wall
  * sit, carry) and empty for rep sets. It is appended at the end rather than
@@ -22,6 +22,12 @@
  *
  * A hold timed per side (issue #143) is two rows, L and R, each with its
  * side's duration_sec, as split reps are.
+ *
+ * From a workout note: `drop` is true on a drop set (the lighter set right
+ * after a working set, in the same round); `linked_to` is the
+ * exercise_index of the exercise a row belongs to (a hold attached to it, a
+ * change of implement) and `link_kind` says which ('hold', 'change'). Both
+ * are empty otherwise. Appended last, as the columns before them were.
  *
  * `weight_unit` reflects the user's active unit preference at export
  * time (the underlying value is stored in that unit; we don't reconvert).
@@ -62,6 +68,7 @@ const HEADER = [
   'set_index', 'warmup', 'reps', 'weight', 'weight_unit', 'side',
   'rpe', 'completed', 'set_notes', 'exercise_notes', 'workout_notes',
   'workout_duration_min', 'duration_sec', 'distance_m', 'calories',
+  'drop', 'linked_to', 'link_kind',
 ];
 
 /** Data rows (no header) for one workout; see workoutToCsv for libraryLoadTypes. */
@@ -79,7 +86,8 @@ export function workoutRows(workout, weightUnit = 'lbs', libraryLoadTypes) {
     return libraryLoadTypes[id] || null;
   };
 
-  (workout?.exercises || []).forEach((ex, exIdx) => {
+  const exercises = workout?.exercises || [];
+  exercises.forEach((ex, exIdx) => {
     // Workout exercises store `exercise_name`; `name` is only set on library
     // rows. Reading `name` alone left this column blank in every export.
     const exName = ex.exercise_name || ex.name || '';
@@ -89,7 +97,12 @@ export function workoutRows(workout, weightUnit = 'lbs', libraryLoadTypes) {
     // 'bilateral'. Client-side per-user pref is deliberately excluded
     // from the export so shared CSVs report the shared truth.
     const loadType = ex.load_type || _getLib(ex.exercise_id) || 'bilateral';
+    const parentIdx = ex.linked_to ? exercises.findIndex(e => e?.uuid === ex.linked_to) : -1;
+    const linkedTo = parentIdx >= 0 ? parentIdx + 1 : '';
+    const linkKind = parentIdx >= 0 ? (ex.link_kind || '') : '';
     (ex.sets || []).forEach((set, setIdx) => {
+      const extra = [set.drop ? 'true' : 'false', linkedTo, linkKind];
+      const push = (cols) => lines.push(_row([...cols, ...extra]));
       const kind = setKind(ex, set);
       const timed = kind !== 'reps';
       const baseCols = [
@@ -114,35 +127,35 @@ export function workoutRows(workout, weightUnit = 'lbs', libraryLoadTypes) {
       const sides = kind === 'time' ? holdSides(set) : null;
       if (sides) {
         const side = (sec, s) => withSide(tailCols, s).map((v, i) => (i === tailCols.length - 3 ? (sec || '') : v));
-        lines.push(_row([...baseCols, '', set.weight ?? '', ...side(sides.l, 'L')]));
-        lines.push(_row([...baseCols, '', set.weight ?? '', ...side(sides.r, 'R')]));
+        push([...baseCols, '', set.weight ?? '', ...side(sides.l, 'L')]);
+        push([...baseCols, '', set.weight ?? '', ...side(sides.r, 'R')]);
         return;
       }
       // A timed, distance or calorie set is otherwise one row: reps is left
       // empty so its seconds, meters or calories can never be summed as
       // reps.
       if (timed) {
-        lines.push(_row([...baseCols, '', set.weight ?? '', ...tailCols]));
+        push([...baseCols, '', set.weight ?? '', ...tailCols]);
         return;
       }
       // Unilateral split: emit one row per side so neither L nor R is lost.
       const isSplit = (set.reps_l != null || set.reps_r != null);
       if (isSplit) {
         if (set.reps_l != null) {
-          lines.push(_row([...baseCols, set.reps_l ?? '', set.weight ?? '', ...withSide(tailCols, 'L')]));
+          push([...baseCols, set.reps_l ?? '', set.weight ?? '', ...withSide(tailCols, 'L')]);
         }
         if (set.reps_r != null) {
-          lines.push(_row([...baseCols, set.reps_r ?? '', set.weight ?? '', ...withSide(tailCols, 'R')]));
+          push([...baseCols, set.reps_r ?? '', set.weight ?? '', ...withSide(tailCols, 'R')]);
         }
       } else if (loadType === 'unilateral' && set.reps != null) {
         // Load-type-driven expansion: an alternating set logged as a
         // single `reps` value represents `reps` per side (5+5, not just
         // 5 total). Emit two rows so downstream totals reconcile with
         // Statistics' volume math.
-        lines.push(_row([...baseCols, set.reps ?? '', set.weight ?? '', ...withSide(tailCols, 'L')]));
-        lines.push(_row([...baseCols, set.reps ?? '', set.weight ?? '', ...withSide(tailCols, 'R')]));
+        push([...baseCols, set.reps ?? '', set.weight ?? '', ...withSide(tailCols, 'L')]);
+        push([...baseCols, set.reps ?? '', set.weight ?? '', ...withSide(tailCols, 'R')]);
       } else {
-        lines.push(_row([...baseCols, set.reps ?? '', set.weight ?? '', ...tailCols]));
+        push([...baseCols, set.reps ?? '', set.weight ?? '', ...tailCols]);
       }
     });
   });
