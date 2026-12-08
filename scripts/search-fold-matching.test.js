@@ -47,5 +47,5 @@ test('Trace finds templates and programs by name, and the picker offers no near-
   assert.match(tools, /programs\.find\(p => foldText\(p\.name\) === lower\)/);
   assert.doesNotMatch(tools, /\.toLowerCase\(\) === lower/);
   const picker = read('../src/components/exercises/ExercisePicker.svelte');
-  assert.match(picker, /!filtered\.some\(ex => foldText\(ex\.name\) === foldText\(search\)\.trim\(\)\)/);
+  assert.match(picker, /!filtered\.some\(ex => ex\.searchNames\.has\(searchKey\) && foldText\(ex\.name\) === foldText\(search\)\.trim\(\)\)/);
 });

@@ -41,6 +41,8 @@
 
 <div class="tile" class:large class:empty={!first} bind:this={tile} aria-hidden="true">
   {#if first && visible}
+    <!-- The picker reuses rows as the results change: a new picture replaces the old one, it never shows under another name while it loads. -->
+    {#key first}
     {#if reduced && (!still || /\.gif(?:[?#]|$)/i.test(first))}
       <canvas use:freeze={first}></canvas>
     {:else}
@@ -49,6 +51,7 @@
         <img class="end" src={resolveAssetUrl(other)} alt="" loading="lazy" on:error={() => mediaFailed(other)} />
       {/if}
     {/if}
+    {/key}
   {:else if !first}
     <span class="material-symbols-rounded">fitness_center</span>
   {/if}

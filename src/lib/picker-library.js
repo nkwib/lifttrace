@@ -1,7 +1,13 @@
 import { foldText } from './search-text.js';
 import { fmtSetLabel, setKind } from './workout.js';
 
-export const nameKey = text => foldText(text).trim().replace(/\s+/g, ' ');
+// Folding is the costly part and does nothing to plain ASCII, which most
+// names are: skip it there (the result is the same) to keep 3,000 rows quick.
+const ASCII = /^[\x00-\x7f]*$/;
+export const nameKey = text => {
+  const s = String(text ?? '');
+  return (ASCII.test(s) ? s.toLowerCase() : foldText(s)).trim().replace(/\s+/g, ' ');
+};
 
 // Keep all source IDs addressable: history and favorites can point at a
 // different source row from the one displayed in the library.

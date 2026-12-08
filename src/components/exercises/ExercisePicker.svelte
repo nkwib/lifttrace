@@ -5,7 +5,7 @@
   import { favoriteExercises, weightUnit } from '../../stores/settings.js';
   import { normalizeEquipment, sortByBucket } from '../../lib/equipment.js';
   import { foldText } from '../../lib/search-text.js';
-  import { pickerLibrary, recentExercises, searchLibrary } from '../../lib/picker-library.js';
+  import { nameKey, pickerLibrary, recentExercises, searchLibrary } from '../../lib/picker-library.js';
   import { categoryLabel, equipmentLabel } from '../../lib/exercise-labels.js';
   import { wideContent } from '../../lib/wide.js';
   import { exerciseWeightPr } from '../../lib/history-set.js';
@@ -62,7 +62,9 @@
   }
   const fallbackLabel = Object.fromEntries(CATEGORIES.map(c => [c.id, c.label]));
   $: categoryName = id => categoryLabel($_, id) === id ? fallbackLabel[id] || id : categoryLabel($_, id);
-  $: canCreate = search.trim() && !filtered.some(ex => foldText(ex.name) === foldText(search).trim());
+  // A row named exactly like the search has that name among its search names: test that first, it is cheap.
+  $: searchKey = nameKey(search);
+  $: canCreate = search.trim() && !filtered.some(ex => ex.searchNames.has(searchKey) && foldText(ex.name) === foldText(search).trim());
   $: library = pickerLibrary(exercises);
   $: recent = recentExercises(library, workouts, $weightUnit, $locale);
   $: favorites = [...new Set(($favoriteExercises || []).map(id => library.byId.get(String(id))).filter(Boolean))];
@@ -123,7 +125,8 @@
           <button class="btn btn-ghost" on:click={() => { creatorPrefill = search.trim(); creatorOpen = true; }}>{$_('exercise_picker.create',{values:{name:search.trim()}})}</button>
         {/if}
         {#if loading}<p>{$_('common.loading')}</p>{:else if !filtered.length}<p class="empty">{$_('exercise_picker.no_match')}</p>{/if}
-        {#each filtered.slice(0,limit) as exercise (exercise.id)}
+        <!-- Unkeyed on purpose: each keystroke reuses the rows and rewrites their text instead of rebuilding 50 of them. -->
+        {#each filtered.slice(0,limit) as exercise}
           <PickerRow {exercise} {select} {details} added={flashes.has(exercise.id)} favorite={favoriteIds.has(exercise.id)} />
         {/each}
         {#if filtered.length > limit}

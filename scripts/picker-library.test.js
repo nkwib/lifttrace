@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickerLibrary, searchLibrary } from '../src/lib/picker-library.js';
+import { nameKey, pickerLibrary, searchLibrary } from '../src/lib/picker-library.js';
+import { foldText } from '../src/lib/search-text.js';
 
 test('folded duplicates share search names and both source ids remain addressable', () => {
   const library = pickerLibrary([
@@ -19,4 +20,10 @@ test('search puts the best match first: whole name, then prefix, then word start
   assert.deepEqual(searchLibrary(library.rows, 'lat').map(r => r.name),
     ['Lat', 'Lateral raise', 'Lat machine', 'Pulldown (lat)', 'Flat bench press', 'Isolateral row']);
   assert.deepEqual(searchLibrary(library.rows, 'mach lat').map(r => r.name), ['Lat machine']);
+});
+
+test('name keys skip folding for plain ASCII and still fold everything else', () => {
+  for (const text of ['  Lat   Machine ', 'Pull-up (wide)', 'Développé  couché', 'Straße', 'ŁOSOŚ', 'Æble\tøl'])
+    assert.equal(nameKey(text), foldText(text).trim().replace(/\s+/g, ' '));
+  assert.equal(nameKey(null), '');
 });
