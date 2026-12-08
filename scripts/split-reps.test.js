@@ -109,8 +109,9 @@ test('the Diary row keeps reps the weaker side as the sides are typed, and mergi
   assert.match(commit, /if \(n === set\[field\]\) return;/, 'focusing and leaving a side writes nothing');
   assert.match(commit, /const reps = sideReps\(l, r\) \?\? 0;[\s\S]*\{ \.\.\.set, reps_l: l, reps_r: r, reps \}/);
   // A set with sides shown as one count reads as the weaker side, and a
-  // count typed over it replaces the sides.
-  assert.match(row, /let repsStr = _fmt\(setReps\(set\)\);/);
+  // count typed over it replaces the sides. A max-reps set with no count
+  // yet stays empty so its "max" placeholder shows.
+  assert.match(row, /let repsStr = set\.amrap && !setReps\(set\) \? '' : _fmt\(setReps\(set\)\);/);
   const single = row.slice(row.indexOf('function commitReps('), row.indexOf('function commitReps(') + 500);
   assert.match(single, /\{ \.\.\.set, reps: n, reps_l: null, reps_r: null \}/);
   assert.match(row, /on:input=\{\(\) => commitSideReps\('reps_l', repsLStr\)\}/);
