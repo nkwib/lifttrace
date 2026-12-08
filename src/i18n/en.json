@@ -1133,7 +1133,15 @@
       "d_per_side": "Per side",
       "d_bilateral": "Both sides together",
       "d_last_set_failure": "Last set to failure only",
-      "d_all_sets": "Every set to failure"
+      "d_all_sets": "Every set to failure",
+    "amber_hint": "Add keeps the highlighted answer; you can change it later from the diary.",
+    "st_ok": "read",
+    "st_check": "to check",
+    "st_check_now": "to check, now {now}",
+    "st_unknown": "unknown exercise",
+    "st_skip": "left out",
+    "resolve_unknown": "{n, plural, one {Pick the unknown exercise or leave it out.} other {Pick the # unknown exercises or leave them out.}}",
+    "check_later": "{n, plural, one {# to check in the diary} other {# to check in the diary}}"
   },
   "exercise_picker": {
     "no_match": "No exercises match.",

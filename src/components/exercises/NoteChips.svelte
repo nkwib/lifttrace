@@ -1,60 +1,39 @@
 <script>
   /**
-   * NoteChips: what the parser made of one block, as chips (green: read, amber:
-   * needs a choice, red: unknown) and the inline choices that resolve them. No
-   * modal and no silent default: tapping an amber chip's option settles it in
-   * place. Shared by the one-line field and the pasted preview.
+   * NoteChips: what the parser made of one typed line, as chips (green: read,
+   * amber: read with a guess you can change, red: unknown), with the questions
+   * asked in place under them (Q4 A). An amber guess goes in as shown and is
+   * checked later from the diary; a red name is asked until it is settled.
    */
   import { createEventDispatcher } from 'svelte';
   import { _ } from 'svelte-i18n';
-  import { searchLibrary } from '../../lib/picker-library.js';
   import { ambNumbers, segSummary } from '../../lib/note-plan.js';
+  import { readingLabel, equipmentLabel } from '../../lib/note-labels.js';
+  import NoteAsks from './NoteAsks.svelte';
   export let block, library, text, unit = 'kg';
   const dispatch = createEventDispatcher();
-  let open = null;       // member key whose name chooser is open
-  let query = '';
+  let tapped = null;     // member key whose name question is open
 
-  $: unitLabel = unit === 'lbs' ? 'lb' : 'kg';
   $: mains = block.members.filter(m => m.role === 'main');
   // The first name still open is asked in place without a tap; a tap on another chip moves the question there.
   $: firstOpen = mains.find(m => !m.pick && m.status !== 'skip')?.key ?? null;
-  $: shown = open ?? firstOpen;
-
-  // Literal keys: the i18n key check reads them from the source.
-  function reading(amb, id) {
-    const [a, b, c] = ambNumbers(amb, text);
-    const values = { a, b, c, unit: unitLabel };
-    switch (id) {
-      case 'weight_x_reps': return $_('note_tab.reading_weight_x_reps', { values });
-      case 'reps_x_weight': return $_('note_tab.reading_reps_x_weight', { values });
-      case 'sets_x_reps': return $_('note_tab.reading_sets_x_reps', { values });
-      case 'weight_x_reps_x_sets': return $_('note_tab.reading_weight_x_reps_x_sets', { values });
-      case 'sets_x_reps_x_weight': return $_('note_tab.reading_sets_x_reps_x_weight', { values });
-      case 'separate': return $_('note_tab.reading_separate');
-      case 'superset': return $_('note_tab.reading_superset');
-      default: return amb.readings.find(r => r.id === id)?.label || id;
-    }
-  }
-  function question(amb) {
-    if (amb.kind === 'grouping') return $_('note_tab.q_grouping');
-    return $_('note_tab.q_reading', { values: { text: amb.text } });
-  }
-  const label = (m) => segSummary(m.seg, block.rounds && m.role === 'main' && mains.length > 1 ? block.rounds : m.seg.sets, unit);
-  $: found = query.trim() ? searchLibrary(library.rows, query).slice(0, 5) : [];
-  function pick(m, row) { dispatch('pick', { member: m, row }); open = null; query = ''; }
+  $: shown = tapped ?? firstOpen;
+  $: label = (m) => segSummary(m.seg, block.rounds && m.role === 'main' && mains.length > 1 ? block.rounds : m.seg.sets, unit);
+  $: reading = (a) => readingLabel($_, a.reading, ambNumbers(a.amb, text), unit);
+  const fwd = (type) => (e) => { tapped = null; dispatch(type, e.detail); };
 </script>
 
 <div class="chips" role="group" aria-label={$_('note_tab.chips_label')}>
   {#each block.members as m (m.key)}
     {#if m.role === 'main'}
       {#if m.status === 'skip'}
-        <span class="chip mute"><s>{m.nameText}</s></span>
+        <span class="chip mute"><s>{m.nameText}</s><span class="sr-only">, {$_('note_tab.st_skip')}</span></span>
       {:else if m.pick}
-        <span class="chip green"><span class="material-symbols-rounded" aria-hidden="true">check</span>{m.pick.name}</span>
+        <span class="chip green"><span class="material-symbols-rounded" aria-hidden="true">check</span>{m.pick.name}<span class="sr-only">, {$_('note_tab.st_ok')}</span></span>
       {:else}
-        <button class="chip {m.res?.status === 'amber' ? 'amber' : 'red'}" aria-expanded={shown === m.key}
-          on:click={() => open = m.key}>
-          {m.res?.status === 'amber' ? m.nameText + ' ?' : $_('note_tab.unknown', { values: { name: m.nameText || '' } })}
+        <button class="chip {m.guess ? 'amber' : 'red'}" aria-expanded={shown === m.key} on:click={() => tapped = m.key}
+          aria-label="{m.nameText || ''}: {m.guess ? $_('note_tab.st_check_now', { values: { now: m.guess.name } }) : $_('note_tab.st_unknown')}">
+          <span class="material-symbols-rounded" aria-hidden="true">{m.guess ? 'help' : 'warning'}</span>{m.guess ? m.guess.name + ' ?' : $_('note_tab.unknown', { values: { name: m.nameText || '' } })}
         </button>
       {/if}
       {#if block.rounds && mains.length > 1 && m === mains[0]}
@@ -65,7 +44,7 @@
     {:else if m.role === 'drop'}
       <span class="chip green"><span class="material-symbols-rounded" aria-hidden="true">trending_down</span>{$_('note_tab.drop', { values: { what: label(m) } })}</span>
     {:else}
-      <span class="chip green"><span class="material-symbols-rounded" aria-hidden="true">subdirectory_arrow_right</span>{m.tails.includes('bilateral') ? $_('note_tab.bilateral') : m.hints.equipment || ''} {label(m)}</span>
+      <span class="chip green"><span class="material-symbols-rounded" aria-hidden="true">subdirectory_arrow_right</span>{m.tails.includes('bilateral') ? $_('note_tab.bilateral') : equipmentLabel($_, m.hints.equipment)} {label(m)}</span>
     {/if}
     {#if m.role === 'main' && m.status !== 'skip'}
       {#if m.perSide}<span class="chip green">{$_('note_tab.per_side')}</span>{/if}
@@ -73,43 +52,21 @@
     {/if}
     {#each m.ambs as a (a.key)}
       {#if a.state === 'pending'}
-        <span class="chip amber">{reading(a.amb, a.reading)} ?</span>
+        <span class="chip amber"><span class="material-symbols-rounded" aria-hidden="true">help</span>{reading(a)}<span class="sr-only">, {$_('note_tab.st_check')}</span></span>
       {:else}
-        <span class="chip green">{reading(a.amb, a.reading)}</span>
+        <span class="chip green">{reading(a)}</span>
       {/if}
     {/each}
   {/each}
 </div>
 
-<!-- The choices, in place: a reading of an ambiguity, a name among candidates, or a search. -->
+<!-- The questions, in place: the reading of an ambiguity, or which exercise a name is. -->
 {#each block.members as m (m.key)}
   {#each m.ambs.filter(a => a.state === 'pending') as a (a.key)}
-    <div class="ask" role="group" aria-label={question(a.amb)}>
-      <p>{question(a.amb)}</p>
-      <div class="opts">
-        {#each a.amb.readings as r (r.id)}
-          <button class="opt" class:sug={r.id === a.amb.suggested} on:click={() => dispatch('reading', { key: a.key, reading: r.id })}>{reading(a.amb, r.id)}</button>
-        {/each}
-      </div>
-    </div>
+    <NoteAsks {m} {a} {library} {text} {unit} on:reading={fwd('reading')} />
   {/each}
   {#if m.role === 'main' && !m.pick && m.status !== 'skip' && shown === m.key}
-    <div class="ask" role="group" aria-label={$_('note_tab.q_name', { values: { name: m.nameText } })}>
-      <p>{m.res?.status === 'amber' ? $_('note_tab.q_name', { values: { name: m.nameText } }) : $_('note_tab.q_not_found', { values: { name: m.nameText } })}</p>
-      <div class="opts">
-        {#each m.res?.candidates || [] as row (row.id)}
-          <button class="opt" on:click={() => pick(m, row)}>{row.name}</button>
-        {/each}
-      </div>
-      <input type="search" bind:value={query} placeholder={$_('note_tab.search_more')} aria-label={$_('note_tab.search_more')} />
-      <div class="opts">
-        {#each found as row (row.id)}
-          <button class="opt" on:click={() => pick(m, row)}>{row.name}</button>
-        {/each}
-        <button class="opt" on:click={() => dispatch('create', { member: m })}>{$_('exercise_picker.create', { values: { name: m.nameText } })}</button>
-        <button class="opt" on:click={() => dispatch('skip', { member: m })}>{$_('note_tab.leave_out')}</button>
-      </div>
-    </div>
+    <NoteAsks {m} {library} {text} {unit} on:pick={fwd('pick')} on:create={fwd('create')} on:skip={fwd('skip')} />
   {/if}
 {/each}
 
@@ -121,11 +78,5 @@
   .amber { color:var(--warning-text); background:color-mix(in srgb, var(--warning) 14%, transparent); border-color:color-mix(in srgb, var(--warning) 45%, transparent); }
   .red { color:var(--danger-text); background:color-mix(in srgb, var(--danger) 12%, transparent); border-color:color-mix(in srgb, var(--danger) 45%, transparent); }
   .mute { color:var(--text-3); }
-  button.chip { cursor:pointer; min-height:36px; }
-  .ask { margin-top:8px; padding:10px; border:1px solid var(--border); background:var(--surface-2); border-radius:var(--radius-md); }
-  .ask p { margin:0 0 8px; font-weight:700; font-size:14px; }
-  .opts { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
-  .opt { min-height:44px; padding:0 14px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--surface-3); color:var(--text-1); font:inherit; font-size:14px; cursor:pointer; }
-  .opt.sug { border-color:var(--accent); }
-  input { width:100%; height:44px; box-sizing:border-box; margin-top:8px; padding:0 12px; font:inherit; font-size:16px; color:var(--text-1); background:var(--surface-1); border:1px solid var(--border); border-radius:var(--radius-md); }
+  button.chip { cursor:pointer; min-height:36px; font:inherit; font-size:13px; font-weight:700; }
 </style>

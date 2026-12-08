@@ -67,18 +67,19 @@ for (const width of [390,360]) {
   });
 }
 
-test('an unknown name asks once, with inline choices, and is remembered', async () => {
+test('a name read as a guess asks once, with inline choices, and is remembered', async () => {
   const page = await openPage(server,client);
   try {
     const { field } = await openNote(page);
     await field.fill('Lex ext 3x8 25kg');
-    const chip = page.locator('.chip.amber',{hasText:'Lex ext'});
+    const chip = page.getByRole('button',{name:/^Lex ext: to check, now Leg extension/});
     await chip.waitFor();
     await expectClean(page,'note-amber');
     await shot(page,'note-amber',390);
-    await page.getByRole('button',{name:'Add',exact:true}).click();
-    await page.getByText('Pick an option above first.').waitFor();
-    await page.getByRole('group',{name:/Which exercise/}).getByRole('button',{name:'Leg extension'}).click();
+    const which = page.getByRole('group',{name:/Which exercise/});
+    // The guess is the answer Add would use, marked as such.
+    assert.equal(await which.getByRole('button',{name:'Leg extension'}).getAttribute('aria-pressed'), 'true');
+    await which.getByRole('button',{name:'Leg extension'}).click();
     await page.locator('.chip.green',{hasText:'Leg extension'}).waitFor();
     await field.press('Enter');
     await page.waitForFunction(() => document.querySelector('textarea')?.value === '');
@@ -106,6 +107,49 @@ test('15x8 is an amber question; the answer sets the plan', async () => {
     const e = (await logged(1)).at(-1);
     assert.equal(e.exercise_name, 'Leg press');
     assert.deepEqual([e.sets[0].weight, e.sets[0].reps], [15,8]);
+  } finally { await page.context().close(); }
+});
+
+test('an unknown name holds the Add until it is picked, created or left out', async () => {
+  const page = await openPage(server,client);
+  try {
+    const { field } = await openNote(page);
+    await field.fill('FooBarBaz 3x8 50');
+    await page.getByRole('button',{name:/^FooBarBaz: unknown exercise/}).waitFor();
+    await expectClean(page,'note-red');
+    await page.getByRole('button',{name:'Add',exact:true}).click();
+    await page.getByText('Pick an option above first.').waitFor();
+    assert.equal((await logged()).length, 0);
+  } finally { await page.context().close(); }
+});
+
+test('a guess goes in as read; the diary\'s Check asks again and re-plans the entry', async () => {
+  const page = await openPage(server,client);
+  try {
+    const { field } = await openNote(page);
+    await field.fill('Leg press 15x8');
+    await page.getByRole('group',{name:/what do you mean/}).waitFor();
+    // Amber does not hold the Add back: the suggested reading goes in, flagged.
+    await field.press('Enter');
+    await page.waitForFunction(() => document.querySelector('textarea')?.value === '');
+    let e = (await logged(1)).at(-1);
+    assert.deepEqual([e.sets.length, e.sets[0].weight, e.sets[0].reps], [1, 15, 8]);
+    assert.equal(e.review.asks[0].kind, 'sets_or_weight');
+    await page.keyboard.press('Escape');
+    await page.locator('.picker').waitFor({state:'detached'});
+    const check = page.getByRole('button',{name:/^Check what was read/});
+    await check.click();
+    const ask = page.getByRole('group',{name:/what do you mean/});
+    await ask.waitFor();
+    await expectClean(page,'note-review');
+    await shot(page,'note-review',390);
+    assert.equal(await ask.getByRole('button',{name:/^15 kg × 8 reps/}).getAttribute('aria-pressed'), 'true');
+    await ask.getByRole('button',{name:/^15 sets × 8 reps/}).click();
+    for (let i = 0; i < 50 && (e.sets.length !== 15); i++) { await new Promise(r => setTimeout(r, 100)); e = (await logged(1)).at(-1); }
+    assert.equal(e.sets.length, 15);
+    assert.equal(e.sets[0].reps, 8);
+    assert.equal(e.review, undefined, 'answered, the entry is no longer flagged');
+    await check.waitFor({state:'detached'});
   } finally { await page.context().close(); }
 });
 

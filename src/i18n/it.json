@@ -67,7 +67,15 @@
       "d_per_side": "Per lato",
       "d_bilateral": "Entrambi i lati insieme",
       "d_last_set_failure": "Solo l’ultima serie a cedimento",
-      "d_all_sets": "Tutte le serie a cedimento"
+      "d_all_sets": "Tutte le serie a cedimento",
+    "amber_hint": "Aggiungi usa la risposta evidenziata; potrai cambiarla dal diario.",
+    "st_ok": "letto",
+    "st_check": "da controllare",
+    "st_check_now": "da controllare, ora {now}",
+    "st_unknown": "esercizio sconosciuto",
+    "st_skip": "lasciato fuori",
+    "resolve_unknown": "{n, plural, one {Scegli l’esercizio sconosciuto o lascialo fuori.} other {Scegli i # esercizi sconosciuti o lasciali fuori.}}",
+    "check_later": "{n, plural, one {# da controllare nel diario} other {# da controllare nel diario}}"
   },
   "exercise_picker": {
     "no_match": "Nessun esercizio corrisponde.",

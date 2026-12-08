@@ -62,7 +62,12 @@ for (const width of [390,360]) {
       await ask.waitFor({state:'detached'});
       // Block by block: skip the cardio, add the six others.
       await cards.nth(0).getByRole('button',{name:'Skip'}).click();
-      for (let i = 1; i < 7; i++) await cards.nth(i).getByRole('button',{name:'Add',exact:true}).click();
+      for (let i = 1; i < 7; i++) {
+        await cards.nth(i).getByRole('button',{name:'Add',exact:true}).click();
+        // Focus moves on to the next block's Add, then to Done, so the keyboard never drops out of the sheet.
+        const next = i < 6 ? cards.nth(i + 1).getByRole('button',{name:'Add',exact:true}) : page.getByRole('button',{name:'Done'});
+        await page.waitForFunction(el => el === document.activeElement, await next.elementHandle());
+      }
       await page.getByRole('button',{name:'Done'}).click();
       const rows = await logged(10);
       // rematore+trazioni, chin up+hold+abs, lat+commando, tricipiti, dip, french press
@@ -84,6 +89,28 @@ for (const width of [390,360]) {
     } finally { await page.context().close(); }
   });
 }
+
+test('a pasted block with a guess goes in as read and is flagged; one with an unknown name waits', async () => {
+  const page = await openPage(server,client);
+  try {
+    const field = await openNote(page);
+    await field.fill('Squat 15x8\n\nFooBarBaz 3x8 50');
+    const cards = page.locator('section.card');
+    await cards.nth(1).waitFor();
+    // One line per exercise; only what needs attention is a chip.
+    await cards.nth(0).getByRole('button',{name:/^15x8: to check/}).waitFor();
+    await cards.nth(1).getByRole('group',{name:/Can’t find “FooBarBaz”/}).waitFor();
+    await expectClean(page,'paste-attention');
+    await cards.nth(0).getByRole('button',{name:'Add',exact:true}).click();
+    const rows = await logged(1);
+    assert.deepEqual(rows.map(r => r.exercise_name), ['Squat']);
+    assert.equal(rows[0].review.asks[0].kind, 'sets_or_weight');
+    await cards.nth(1).getByRole('button',{name:'Add',exact:true}).click();
+    await page.getByText('Pick an option above first.').waitFor();
+    await page.waitForTimeout(300);
+    assert.equal((await logged(0)).length, 1);
+  } finally { await page.context().close(); }
+});
 
 test('a pasted block with an unknown name needs a choice before its Add; the others are not held up', async () => {
   const page = await openPage(server,client);
