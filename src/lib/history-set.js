@@ -37,7 +37,7 @@ export function exerciseWeightPr(history, unit, fmtE1rm) {
   let max = 0, maxReps = 0, date = '';
   for (const h of history || []) {
     for (const s of h.sets || []) {
-      if (!s.completed || s.warmup || setKind({ set_type: h.set_type }, s) !== 'reps') continue;
+      if (!s.completed || s.warmup || s.drop || setKind({ set_type: h.set_type }, s) !== 'reps') continue;
       const w = Number(s.weight) || 0, r = Number(setReps(s)) || 0;
       if (w > max || (w === max && w > 0 && r > maxReps)) { max = w; maxReps = r; date = h.date; }
     }
@@ -69,7 +69,7 @@ export function sessionE1rms(history) {
   for (const h of [...(history || [])].reverse()) {
     let best = 0;
     for (const s of h.sets || []) {
-      if (!s.completed || s.warmup || setKind({ set_type: h.set_type }, s) !== 'reps') continue;
+      if (!s.completed || s.warmup || s.drop || setKind({ set_type: h.set_type }, s) !== 'reps') continue;
       const e = estimateOneRm(s.weight, setReps(s));
       if (e && e > best) best = e;
     }
@@ -88,7 +88,7 @@ export function repMaxes(history, reps = [1, 2, 3, 5, 8, 10, 12]) {
   const sets = [];
   for (const h of history || []) {
     for (const s of h.sets || []) {
-      if (!s.completed || s.warmup || setKind({ set_type: h.set_type }, s) !== 'reps') continue;
+      if (!s.completed || s.warmup || s.drop || setKind({ set_type: h.set_type }, s) !== 'reps') continue;
       const w = Number(s.weight) || 0, r = Number(setReps(s)) || 0;
       if (w > 0 && r > 0) sets.push({ w, r, date: h.date });
     }

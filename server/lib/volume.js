@@ -161,7 +161,8 @@ const _AMOUNT = {
   calories: ['calories', 'maxCalories', 'maxCaloriesWeight', 'caloriesDate', 'maxCaloriesLoad'],
 };
 export function accumulateRecord(record, exercise, set, date) {
-  if (!set?.completed || set.warmup) return;
+  // A drop set (`drop: true`) counts for volume but never sets a record.
+  if (!set?.completed || set.warmup || set.drop) return;
   const kind = setKind(exercise, set);
   if (kind !== 'reps') {
     const [field, max, maxW, when, load] = _AMOUNT[kind];

@@ -1,5 +1,15 @@
 {
   "note_tab": {
+    "leave_out": "Lascia fuori",
+    "n_blocks": "{n, plural, one {# blocco} other {# blocchi}}",
+    "block_superset": "Superset · {n, plural, one {# round} other {# round}}",
+    "block_single": "Singolo · {n, plural, one {# serie} other {# serie}}",
+    "block_cardio": "Cardio",
+    "block_n": "Blocco {n} di {count}",
+    "block_added": "Aggiunto",
+    "block_skipped": "Saltato",
+    "unparsed": "Non capito:",
+    "finish": "Fine",
       "placeholder": "4x8 lat machine @50",
       "hint": "Scrivi una riga come «4x8 lat machine @50», o incolla un intero allenamento.",
       "add": "Aggiungi",
@@ -520,6 +530,7 @@
     "duration": "Tempo"
   },
   "exercise_card": {
+    "drop_set": "Drop set",
     "weight": "Peso",
     "reps": "Ripetizioni",
     "load_type": "Tipo di carico",
@@ -542,6 +553,9 @@
     "cancel": "Annulla"
   },
   "superset_card": {
+    "link_hold": "{name} (tenuta)",
+    "link_bilateral": "entrambi i lati",
+    "link_change": "{name} ({what})",
     "delete": "Elimina",
     "cancel": "Annulla",
     "superset": "Superset"

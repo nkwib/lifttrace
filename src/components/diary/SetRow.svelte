@@ -312,7 +312,7 @@
 
 <!-- The grid is chosen by the exercise (rowShape), not by what this row
      happens to hold, so every row of a card and its heading line up. -->
-<div class="set-row" class:done={set.completed} class:pulse={pulseOn} class:warmup={showAsWarmup} class:is-next={isNext} class:pr={isPR}
+<div class="set-row" class:done={set.completed} class:pulse={pulseOn} class:warmup={showAsWarmup} class:drop={!!set.drop} class:is-next={isNext} class:pr={isPR}
   class:rpe={$trackRpe} class:wide={shape.wide} class:hold={shape.hold} class:uni={shape.uni} class:sides={shape.sides}>
   {#if media}
     <button type="button" class="clip-badge" on:click|stopPropagation={() => dispatch('openMedia', media)}
@@ -325,6 +325,11 @@
   {/if}
   {#if showAsWarmup}
     <span class="set-num">W</span>
+  {:else if set.drop}
+    <!-- A drop set is the lighter set right after a working set, in the same round. -->
+    <span class="set-num drop-mark" title={$_('exercise_card.drop_set')} aria-label={$_('exercise_card.drop_set')}>
+      <span class="material-symbols-rounded" aria-hidden="true">trending_down</span>
+    </span>
   {:else}
     <div class="set-num-wrap">
       <button class="set-num set-num-btn tap" class:custom={set.number != null}
@@ -636,6 +641,10 @@
      more, so those exercises split evenly (`wide`). The same variables
      shape the heading row (ExerciseCard.svelte), which carries the same
      classes, so every label sits over its column. */
+  /* Drop set: indented under the set it follows, no number of its own. */
+  .set-row.drop { margin-inline-start: 18px; }
+  .drop-mark { display: inline-flex; align-items: center; justify-content: center; color: var(--text-3); }
+  .drop-mark .material-symbols-rounded { font-size: 18px; }
   .set-row {
     --c-num: 28px; --c-w: 1.4fr; --c-s: 0.7fr; --c-check: 36px; --c-rpe: 40px; --c-rm: 32px; --row-gap: 6px;
     display: grid;

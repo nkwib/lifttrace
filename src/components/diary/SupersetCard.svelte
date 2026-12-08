@@ -78,6 +78,19 @@
 
   $: rowKey = `ss:${supersetId}`;
 
+  // A row linked to the exercise before it (an attached hold, a change of load
+  // type or implement) is named by what it is, so "Pull up" and its hold read apart.
+  function memberName(ex) {
+    const name = ex.exercise_name;
+    if (!ex.linked_to) return name;
+    if (ex.link_kind === 'hold') return $_('superset_card.link_hold', { values: { name } });
+    if (ex.link_kind === 'change') {
+      const what = ex.link_label === 'bilateral' ? $_('superset_card.link_bilateral') : String(ex.link_label || '').replace(/_/g, ' ');
+      return what ? $_('superset_card.link_change', { values: { name, what } }) : name;
+    }
+    return name;
+  }
+
   const dispatch = createEventDispatcher();
 
   $: isSingle = exercises.length <= 1;
@@ -361,7 +374,7 @@
         <!-- The members by name, so two supersets don't look alike folded. -->
         <div class="ss-names">
           {#each members as mb (mb.m)}
-            <span class="ss-name"><span class="ss-letter sm">{mb.letter}</span>{mb.ex.exercise_name}</span>
+            <span class="ss-name"><span class="ss-letter sm">{mb.letter}</span>{memberName(mb.ex)}</span>
           {/each}
         </div>
       </div>
@@ -388,7 +401,7 @@
                 <span class="ss-letter">{mb.letter}</span>
                 <div class="ss-member-info">
                   <div class="ss-member-name-row">
-                    <span class="ss-member-name">{mb.ex.exercise_name}</span>
+                    <span class="ss-member-name">{memberName(mb.ex)}</span>
                     <button class="load-chip tap" class:non-default={mb.loadType !== 'bilateral' || mb.notReps}
                       on:click|stopPropagation={(e) => toggleLoadMenu(e, i)} title={$_('exercise_card.load_type')}>
                       {#if mb.loadType === 'paired'}<span class="material-symbols-rounded" aria-hidden="true">compare_arrows</span>{loadLabel(mb.loadType)}
@@ -533,7 +546,7 @@
                   <div class="ss-entry">
                     <div class="ss-entry-caption">
                       <span class="ss-letter sm">{memberLetter(e.member)}</span>
-                      <span class="ss-entry-name">{exercises[e.member].exercise_name}</span>
+                      <span class="ss-entry-name">{memberName(exercises[e.member])}</span>
                     </div>
                     <SetRow
                       set={e.set}
@@ -572,13 +585,15 @@
                 </div>
                 {#each round.entries as e (`${e.member}:${e.setIdx}`)}
                   <div class="ss-entry">
+                    {#if !e.set.drop}
                     <div class="ss-entry-caption">
                       <span class="ss-letter sm">{memberLetter(e.member)}</span>
-                      <span class="ss-entry-name">{exercises[e.member].exercise_name}</span>
+                      <span class="ss-entry-name">{memberName(exercises[e.member])}</span>
                       {#if lastFor(members[e.member], round.number)}
                         <span class="ss-entry-last">{$_('superset_card.last', { values: { set: lastFor(members[e.member], round.number) } })}</span>
                       {/if}
                     </div>
+                    {/if}
                     <SetRow
                       set={e.set}
                       setNum={round.number}

@@ -777,6 +777,7 @@
     "duration": "Time"
   },
   "exercise_card": {
+    "drop_set": "Drop set",
     "per_hand_suffix": "ea",
     "load_type":             "Load Type",
     "remember_for_exercise": "Remember for this exercise",
@@ -994,6 +995,9 @@
     "time_24h": "24-hour"
   },
   "superset_card": {
+    "link_hold": "{name} (hold)",
+    "link_bilateral": "both sides",
+    "link_change": "{name} ({what})",
     "superset":              "Superset",
     "delete":                "Delete",
     "cancel":                "Cancel",
@@ -1060,6 +1064,16 @@
     "calories_tip_rough":    "Rough estimate based on set count, add a duration for a better number"
   },
   "note_tab": {
+    "leave_out": "Leave this out",
+    "n_blocks": "{n, plural, one {# block} other {# blocks}}",
+    "block_superset": "Superset · {n, plural, one {# round} other {# rounds}}",
+    "block_single": "Single · {n, plural, one {# set} other {# sets}}",
+    "block_cardio": "Cardio",
+    "block_n": "Block {n} of {count}",
+    "block_added": "Added",
+    "block_skipped": "Skipped",
+    "unparsed": "Not understood:",
+    "finish": "Done",
       "placeholder": "4x8 lat machine @50",
       "hint": "Type a line like “4x8 lat machine @50”, or paste a whole workout.",
       "add": "Add",

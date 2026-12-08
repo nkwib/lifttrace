@@ -386,7 +386,7 @@ function entryOf(row, name, sets, extra = {}) {
     target_reps: first ? targetText(first) : '',
     target_weight: first && first.load != null && first.kind !== 'hold' ? String(sets[0]?.weight || '') : '',
     notes: extra.notes || '',
-    sets: sets.map((s, i) => ({ ...s, ...(extra.numbered ? { number: s.number ?? i + 1 } : {}) })),
+    sets,
   };
   if (extra.loadType && extra.loadType !== 'bilateral') e.load_type = extra.loadType;
   if (extra.setType && extra.setType !== 'reps') e.set_type = extra.setType;
@@ -424,7 +424,7 @@ export function planToEntries(plan, opts = {}) {
         const sets = setsOf(m, block.rounds || (block.kind === 'cardio' ? 1 : n), unit, loadType);
         const notes = [m.res?.variant?.length ? m.res.variant.join(' ') : '', m.hints.equipment === 'ez_bar' ? 'EZ' : m.hints.equipment === 'kettlebell' ? 'kettlebell' : '',
           seg.loadRaw && seg.load == null ? seg.loadRaw : (seg.loadRaw ? seg.loadRaw : '')].filter(Boolean).join(' · ');
-        const e = entryOf(row, m.nameText, sets, { seg, notes, loadType, setType, numbered: block.members.length > 1 });
+        const e = entryOf(row, m.nameText, sets, { seg, notes, loadType, setType, });
         entries.push(e); byKey.set(m.key, e);
         continue;
       }
@@ -447,7 +447,7 @@ export function planToEntries(plan, opts = {}) {
       const rounds = p.sets.filter(s => !s.drop).length;
       if (m.role === 'hold') {
         const sets = Array.from({ length: rounds }, () => setFrom({ ...seg, kind: 'hold' }, unit, 'bilateral'));
-        const e = entryOf(p, p.exercise_name, sets, { seg, setType: 'time', numbered: true, linked: { ...base, link_kind: 'hold' } });
+        const e = entryOf(p, p.exercise_name, sets, { seg, setType: 'time', linked: { ...base, link_kind: 'hold' } });
         e.exercise_id = p.exercise_id; e.exercise_name = p.exercise_name;
         entries.splice(entries.indexOf(p) + 1 + entries.filter(x => x.linked_to === p.uuid).length, 0, e);
         continue;
@@ -455,7 +455,7 @@ export function planToEntries(plan, opts = {}) {
       // A change of load type or implement ("asap 70 kg doppia", "kettle 20kg"): a linked member row.
       const bilateral = m.tails.includes('bilateral');
       const sets = Array.from({ length: rounds }, () => setFrom(seg, unit, bilateral ? 'bilateral' : p.load_type));
-      const e = entryOf(row, m.nameText, sets, { seg, loadType: bilateral ? 'bilateral' : p.load_type, numbered: true,
+      const e = entryOf(row, m.nameText, sets, { seg, loadType: bilateral ? 'bilateral' : p.load_type,
         linked: { ...base, link_kind: 'change', link_label: bilateral ? 'bilateral' : (m.hints.equipment || null) } });
       entries.splice(entries.indexOf(p) + 1 + entries.filter(x => x.linked_to === p.uuid).length, 0, e);
     }

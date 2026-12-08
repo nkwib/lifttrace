@@ -1637,9 +1637,11 @@
         if (s.distance_m) next.distance_m = s.distance_m;
         if (s.calories) next.calories = s.calories;
         if (s.warmup) next.warmup = true;
+        // A drop set comes back as one, in the same round.
+        if (s.drop) { next.drop = true; if (s.number != null) next.number = s.number; }
         return next;
       });
-      const working = lastSets.filter(s => !s.warmup);
+      const working = lastSets.filter(s => !s.warmup && !s.drop);
       targetSets = working.length;
       targetReps = String(setReps(working[0]) || 10);
       targetWeight = String(working[0]?.weight || '');

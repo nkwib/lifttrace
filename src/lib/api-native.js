@@ -1410,7 +1410,7 @@ const Stats = {
           };
         }
         for (const s of ex.sets || []) {
-          if (!s.completed || s.warmup) continue;
+          if (!s.completed || s.warmup || s.drop) continue;
           // Mirror of accumulateRecord in server/lib/volume.js: a timed,
           // distance or calorie set moves its own fields (the longest hold,
           // the longest distance, the most calories, issues #89 and #119)

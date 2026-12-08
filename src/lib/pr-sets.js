@@ -14,7 +14,9 @@
 // on the card, by position, so the badge does not depend on the order the
 // sets were ticked in), and the earlier workouts of the same day. A set that
 // only matches an earlier one, that day or before, is not a PR. Warm-ups and
-// unfinished sets never count, either way.
+// unfinished sets never count, either way. Neither do drop sets (`drop: true`,
+// the lighter set right after a working set): they count for volume, but a
+// record is only ever set by a working set.
 //
 // The estimated 1-rep max is the one the records list, GET /api/v1/records
 // and the pr.set webhook use (server/lib/volume.js accumulateRecord): rounded,
@@ -52,7 +54,7 @@ function e1rmOf(w, r) {
 
 /** The records `set` would set against `bests`: [] when it sets none. */
 export function prKinds(bests, exercise, set) {
-  if (!set || !set.completed || set.warmup) return [];
+  if (!set || !set.completed || set.warmup || set.drop) return [];
   const out = [];
   const amount = AMOUNT[setKind(exercise, set)];
   if (amount) {
@@ -75,7 +77,7 @@ export function prKinds(bests, exercise, set) {
 
 /** Fold a set into `bests` (the next set is judged against it too). */
 export function absorbSet(bests, exercise, set) {
-  if (!set || !set.completed || set.warmup) return;
+  if (!set || !set.completed || set.warmup || set.drop) return;
   const amount = AMOUNT[setKind(exercise, set)];
   if (amount) {
     const [field, top, load, count] = amount;

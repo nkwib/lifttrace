@@ -107,7 +107,7 @@
           <button class="opt" on:click={() => pick(m, row)}>{row.name}</button>
         {/each}
         <button class="opt" on:click={() => dispatch('create', { member: m })}>{$_('exercise_picker.create', { values: { name: m.nameText } })}</button>
-        <button class="opt" on:click={() => dispatch('skip', { member: m })}>{$_('note_tab.skip')}</button>
+        <button class="opt" on:click={() => dispatch('skip', { member: m })}>{$_('note_tab.leave_out')}</button>
       </div>
     </div>
   {/if}

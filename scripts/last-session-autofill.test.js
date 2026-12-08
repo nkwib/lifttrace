@@ -57,7 +57,7 @@ test('auto-fill and the Last Time row both use it; template precedence is untouc
   // load fill working-set slots, so they take working sets only.
   assert.match(diary, /getLastSets\(ex\.id, \{ withWarmups: true \}\)/);
   assert.match(diary, /if \(s\.warmup\) next\.warmup = true;/);
-  assert.match(diary, /const working = lastSets\.filter\(s => !s\.warmup\);\s*\n\s*targetSets = working\.length;/);
+  assert.match(diary, /const working = lastSets\.filter\(s => !s\.warmup && !s\.drop\);\s*\n\s*targetSets = working\.length;/);
   assert.equal((diary.match(/await getLastSets\(ex\.exercise_id\)/g) || []).length, 1, 'quick load');
   // Template load pairs warm-up rows with last time's warm-ups and working
   // rows with last time's working sets, never by raw position. The planning

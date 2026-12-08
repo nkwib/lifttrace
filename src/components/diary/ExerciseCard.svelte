@@ -341,7 +341,7 @@
   // Working-set numbering skips warm-ups: W / W / W / 1 / 2 / 3
   function _workingSetNum(i) {
     let n = 0;
-    for (let k = 0; k <= i; k++) if (!sets[k]?.warmup) n++;
+    for (let k = 0; k <= i; k++) if (!sets[k]?.warmup && !sets[k]?.drop) n++;
     return n;
   }
   // null only when the library lists equipment and none of it is a bar
