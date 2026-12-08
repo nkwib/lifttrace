@@ -38,6 +38,8 @@ export function questionLabel(_, kind, text) {
 export function dialectLabel(_, id, fallback = null) {
   switch (id) {
     case 'amrap': return _('note_tab.d_amrap');
+    case 'load': return _('note_tab.d_load');
+    case 'rpe': return _('note_tab.d_rpe');
     case 'other': return _('note_tab.d_other');
     case 'ez_bar': return _('note_tab.d_ez_bar');
     case 'short_bar': return _('note_tab.d_short_bar');

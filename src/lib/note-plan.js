@@ -244,7 +244,7 @@ export function ambNumbers(amb, src = '') {
 // The parser's flags carry no token, and one "asap" can raise two of them (what asap means, and whether it
 // covers the last set or every set), so the key the parser's options.dialect is read with comes from the
 // readings first.
-const TOKEN_BY_READING = { last_set_failure: 'last set', all_sets: 'last set', short_bar: 'b.c', bilateral: 'doppia', amrap: 'asap' };
+const TOKEN_BY_READING = { last_set_failure: 'last set', all_sets: 'last set', short_bar: 'b.c', bilateral: 'doppia', amrap: 'asap', rpe: '@' };
 export const dialectToken = (amb) => amb.token
   || (amb.readings?.some(r => r.id === 'per_side') && amb.readings.some(r => r.id === 'ez_bar') ? 'z lato' : null)
   || amb.readings?.map(r => TOKEN_BY_READING[r.id]).find(Boolean)

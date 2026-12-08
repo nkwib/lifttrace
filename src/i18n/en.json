@@ -1151,6 +1151,8 @@
       "d_bilateral": "Both sides together",
       "d_last_set_failure": "Last set to failure only",
       "d_all_sets": "Every set to failure",
+      "d_load": "A weight",
+      "d_rpe": "Effort (RPE)",
     "amber_hint": "Add keeps the highlighted answer; you can change it later from the diary.",
     "st_ok": "read",
     "st_check": "to check",

@@ -424,23 +424,28 @@ test('RPE and RIR: @ after a load is RPE, @ alone is a load', () => {
   assert.equal(seg('6 lat machine @50').load, 50);
 });
 
-test('bare @N after sets x reps is RPE (5 to 10); anything less certain stays a flagged load', () => {
-  for (const [text, rpe] of [['Bench 3x8 @8', 8], ['Squat 4x5 @7.5', 7.5], ['Squat 4x5 @7,5', 7.5], ['Bench 5x5 @10', 10]]) {
+test('bare @N with no load known: a load by default, a learnable dialect, RPE once learned', () => {
+  for (const [text, v] of [['Bench 3x8 @8', 8], ['Alzate laterali 3x15 @8', 8], ['Curl 3x12 @10', 10], ['Squat 4x5 @7,5', 7.5]]) {
     const it = item(text);
-    assert.equal(it.segments[0].rpe, rpe, text);
-    assert.equal(it.segments[0].load, null, text);
-    assert.equal(it.ambiguities.length, 0, text);
-  }
-  assert.equal(item('Bench 3x8 @8').segments[0].sets, 3);
-  assert.equal(item('Bench 3x8 100 @8').segments[0].load, 100);
-  // too low for an RPE, or no sets x reps in front: could be a load, so it is flagged
-  for (const text of ['Lateral raise 3x12 @4', 'Bench 3x8 @5.2', '6 lat machine @8', 'Curl 10 @8']) {
-    const it = item(text);
-    assert.equal(it.segments[0].load != null, true, text);
+    assert.equal(it.segments[0].load, v, text);
     assert.equal(it.segments[0].rpe, null, text);
-    assert.ok(flagged(it, 'unit'), text);
+    const a = flagged(it, 'dialect');
+    assert.ok(a && a.text.startsWith('@'), text);
+    assert.deepEqual(a.readings.map(r => r.id), ['load', 'rpe']);
+    assert.equal(a.suggested, 'load');
+    const asLoad = item(text, { dialect: { '@': 'load' } });
+    assert.deepEqual([asLoad.segments[0].load, asLoad.segments[0].rpe, asLoad.ambiguities.length], [v, null, 0], text);
+    const asRpe = item(text, { dialect: { '@': 'rpe' } });
+    assert.deepEqual([asRpe.segments[0].load, asRpe.segments[0].rpe, asRpe.ambiguities.length], [null, v, 0], text);
   }
-  assert.equal(item('Bench 3x12 @14').segments[0].load, 14);
+  // an unknown answer does not count as learned
+  assert.ok(flagged(item('Bench 3x8 @8', { dialect: { '@': 'banana' } }), 'dialect'));
+  // load known: RPE without a question. Above 10: a load without a question.
+  assert.equal(item('Bench 3x8 100 @8').segments[0].rpe, 8);
+  assert.equal(item('Bench 3x8 100 @8').ambiguities.length, 0);
+  const big = item('Bench 3x12 @14');
+  assert.deepEqual([big.segments[0].load, big.ambiguities.length], [14, 0]);
+  assert.equal(item('6 lat machine @50', { dialect: { '@': 'rpe' } }).segments[0].load, 50);
 });
 
 test('BBB after a main lift is a continuation item tagged bbb, kept out of the lift above', () => {
@@ -894,7 +899,7 @@ test('corpus: full corpus, set-level F1 >= 0.85 with grouping and rounds', (t) =
   const results = scoreAll(() => true);
   const s = summarize(results);
   t.diagnostic(`all (${s.cases} cases): ${fmt(s)}`);
-  assert.equal(results.length, 58);
+  assert.equal(results.length, 59);
   assert.ok(s.f1 >= 0.85, `corpus F1 ${s.f1}`);
   assert.ok(s.precision >= 0.9, `corpus precision ${s.precision}`);
   assert.ok(s.groupingExact >= 0.9, `grouping exact ${s.groupingExact}`);

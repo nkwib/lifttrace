@@ -894,16 +894,20 @@ function interpret(chunk, env) {
     if (asReps) f.reps = n.v;
     flag(n, 'unknown_token', [['load', 'a load'], ['reps', 'reps'], ['ignore', 'not a quantity']], asReps ? 'reps' : 'load');
   }
-  // "@": RPE once a load is known or after sets x reps (5 to 10), a load otherwise
+  // "@": RPE once a load is known; above 10 a load; otherwise a learnable dialect (a load until answered)
   for (const g of singles.filter(s => s.at)) {
     const n = g.parts[0];
     if (n.k !== 'n' || n.used) continue;
     if (f.load != null || f.loadRaw) { f.rpe = n.v; }
     else if (n.v > 10) { f.load = n.v; }
-    else if (f.sets != null && (f.reps != null || f.repsRange != null) && n.v >= 5 && n.v % 0.5 === 0) { f.rpe = n.v; }
     else {
-      f.load = n.v;
-      flag(n, 'unit', [['load', `${n.v} as a load`], ['rpe', `RPE ${n.v}`]], 'load');
+      // owners write "@" for loads (`Curl 3x12 @10`), others for effort (`3x8 @8`): learnable, a load until answered
+      const d = resolveDialect(opts, '@', 'load', ['load', 'rpe']);
+      if (d.reading === 'rpe') f.rpe = n.v; else f.load = n.v;
+      if (!d.learned) {
+        const at = src.lastIndexOf('@', n.s);
+        flag({ s: at >= 0 && /^@\s*$/.test(src.slice(at, n.s)) ? at : n.s, e: n.e }, 'dialect', [['load', `${n.v} as a load`], ['rpe', `RPE ${n.v}`]], 'load');
+      }
     }
   }
   const rpEl = first('p');

@@ -173,11 +173,18 @@ test('a unit or a stray number: every answer gives its own entry, and the diary 
   };
   // "60s" after 3x10: plural dumbbells (a load) or seconds, kept in the notes next to the reps.
   assert.deepEqual(answers('Squat 3x10 60s'), [['load', 10, 60, null, ''], ['seconds', 10, 0, null, '60 s']]);
-  // "@ 4" with no load yet: a load, or the effort (5 to 10 after sets x reps is read as RPE without asking).
-  assert.deepEqual(answers('Squat 3x8 @4'), [['load', 8, 4, null, ''], ['rpe', 8, 0, 4, '']]);
-  const [rpeEntry] = planToEntries(line('Squat 3x8 @8'), { unit: 'kg' });
-  assert.equal(rpeEntry.review, undefined);
-  assert.deepEqual([rpeEntry.sets[0].weight, rpeEntry.sets[0].rpe], [0, 8]);
+  // "@ 8" with no load yet: a learnable dialect. A load until answered, then whichever the user taught.
+  const dq = line('Squat 3x8 @8');
+  assert.deepEqual(dq.dialectAsks.map(d => [d.token, d.suggested, d.readings.map(r => r.id)]), [['@', 'load', ['load', 'rpe']]]);
+  const [byDefault] = planToEntries(dq, { unit: 'kg', review: false });
+  assert.deepEqual([byDefault.sets[0].weight, byDefault.sets[0].rpe ?? null], [8, null]);
+  for (const [reading, want] of [['load', [8, null]], ['rpe', [0, 8]]]) {
+    const learned = line('Squat 3x8 @8', { dialect: { '@': reading } });
+    assert.equal(learned.dialectAsks.length, 0, reading);
+    const [e] = planToEntries(learned, { unit: 'kg' });
+    assert.equal(e.review, undefined, reading);
+    assert.deepEqual([e.sets[0].weight, e.sets[0].rpe ?? null], want, reading);
+  }
   // 24" after reps: inches (a box height, in the notes) or seconds.
   assert.deepEqual(answers('10 squat 24"'), [['inches', 10, 0, null, '24"'], ['seconds', 10, 0, null, '24 s']]);
   // A number nobody claimed: the load, the reps, or nothing.

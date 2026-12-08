@@ -83,6 +83,8 @@
       "d_bilateral": "Entrambi i lati insieme",
       "d_last_set_failure": "Solo l’ultima serie a cedimento",
       "d_all_sets": "Tutte le serie a cedimento",
+      "d_load": "Un peso",
+      "d_rpe": "Sforzo (RPE)",
     "amber_hint": "Aggiungi usa la risposta evidenziata; potrai cambiarla dal diario.",
     "st_ok": "letto",
     "st_check": "da controllare",

@@ -67,11 +67,11 @@ load, the magnitudes and the block's rounds decide the reading; when it is not
 certain it is flagged as `sets_or_weight` with readings `sets_x_reps`,
 `weight_x_reps`, `reps_x_weight`.
 
-`@` is a load. It is an RPE when a load was already given before it
-(`150x3 @8`), when written `RPE 8`, or when it follows sets x reps with no load
-(`Bench 3x8 @8`, value 5 to 10 in half steps). `RIR 2` goes to `rir`. Any other
-bare `@N` (`3x12 @4`, `6 lat machine @8`, `Curl 10 @8`) is read as a load and
-flagged (`unit`).
+`@` is a load by default. It is an RPE when a load was already given before it
+(`150x3 @8`) or when written `RPE 8`. `RIR 2` goes to `rir`. A bare `@N` with no
+load known is a load when N is above 10 (`3x12 @14`). With N up to 10
+(`Curl 3x12 @10`, `3x8 @8`) it is the `@` dialect (below): a load until the user
+answers once, flagged `dialect` with readings `load` and `rpe`.
 
 ### Per side
 
@@ -154,10 +154,11 @@ the question disappears.
 | `b.c`, `.b.c` | EZ bar (`bilanciere curvo`) | any equipment id, e.g. `ez_bar` |
 | `Z lato` | per side (a typo for `x lato`) | `per_side`, `ez_bar` |
 | `doppia` | both sides together (tail `bilateral`) | any tail |
+| `@` (bare, N <= 10) | a load | `load`, `rpe` |
 | `last set` | `ultima asap` / `ultima a cedimento`: only the last set to failure | `last_set_failure`, `all_sets` (every set to failure) |
 
 ```js
-parseNotation(text, { dialect: { asap: 'amrap', 'z lato': 'per_side', 'last set': 'all_sets' } });
+parseNotation(text, { dialect: { asap: 'amrap', 'z lato': 'per_side', 'last set': 'all_sets', '@': 'rpe' } });
 ```
 
 Only a recognised value silences a question.
