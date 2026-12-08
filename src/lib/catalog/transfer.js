@@ -1,5 +1,7 @@
 // Fixed identifiers for untrusted backup and sync input. Values stay bound.
 export const catalogColumns = {
+  canonical_exercises: 'uuid slug movement apparatus equipment_norm muscles_norm load_type set_type enriched_at updated_at deleted_at',
+  exercise_links: 'canonical_uuid source external_id exercise_id revision confidence reviewed_by updated_at deleted_at',
   exercise_names: 'id canonical_uuid exercise_id locale text fold kind scope user_id source author license license_url source_url updated_at deleted_at',
   exercise_media: 'id exercise_id kind url source source_url author license license_url is_main status checked_at updated_at deleted_at',
 };

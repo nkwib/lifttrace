@@ -1,4 +1,17 @@
 export const catalogSchema = `
+  CREATE TABLE IF NOT EXISTS canonical_exercises (
+    uuid TEXT PRIMARY KEY NOT NULL, slug TEXT NOT NULL, movement TEXT, apparatus TEXT,
+    equipment_norm TEXT, muscles_norm TEXT, load_type TEXT, set_type TEXT, enriched_at TEXT,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')), deleted_at TEXT
+  );
+  CREATE TABLE IF NOT EXISTS exercise_links (
+    canonical_uuid TEXT NOT NULL, source TEXT NOT NULL, external_id TEXT NOT NULL,
+    exercise_id INTEGER, revision TEXT, confidence REAL, reviewed_by TEXT,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')), deleted_at TEXT,
+    PRIMARY KEY (source, external_id)
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_links_exercise ON exercise_links(exercise_id);
+  CREATE INDEX IF NOT EXISTS idx_links_canonical ON exercise_links(canonical_uuid);
   CREATE TABLE IF NOT EXISTS exercise_names (
     id TEXT PRIMARY KEY NOT NULL, canonical_uuid TEXT, exercise_id INTEGER, locale TEXT NOT NULL,
     text TEXT NOT NULL, fold TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('name','alias','slang','abbr')),
