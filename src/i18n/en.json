@@ -846,7 +846,9 @@
     "reps_right_set":        "Reps right, set {n}",
     "mark_complete_set":     "Mark set {n} complete",
     "mark_incomplete_set":   "Mark set {n} incomplete",
-    "remove_set_n":          "Remove set {n}"
+    "remove_set_n":          "Remove set {n}",
+    "reps_max": "max",
+    "reps_set_max": "Reps, set {n}: as many as possible"
   },
   "set_video": {
     "title":             "Film a Set",

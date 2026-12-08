@@ -14,6 +14,9 @@
 
   export let set;
   export let setNum;
+  /** The number this set would have with none of its own (a superset round
+   *  is the set's number, so its card passes the plain position). */
+  export let autoNum = null;
   export let unit = 'lbs';
   /** When true, set numbering gets a "W" prefix and the row is styled muted. */
   export let showAsWarmup = false;
@@ -158,6 +161,12 @@
   let numTriggerEl;
   let numPickerPos = { edge: 'top:0px;', left: 0 };
   $: displayNum = set.number != null ? set.number : setNum;
+  // Marked as set by hand only when it differs from where the set sits: a
+  // note gives every set its number, so drops keep their round on old clients.
+  $: customNum = set.number != null && set.number !== (autoNum ?? setNum);
+  // "As many as possible" (a note's "asap", a smart log's AMRAP) has no reps
+  // until done: the field shows "max" rather than 0.
+  $: maxReps = !!set.amrap && !setReps(set);
   const NUM_VALUES = [1, 2, 3, 4, 5, 6, 7, 8];
   let numLocked = false;
   let numLockTimer;
@@ -228,7 +237,7 @@
   let caloriesFocused = false;
 
   let weightStr = _fmt(set.weight);
-  let repsStr = _fmt(setReps(set));
+  let repsStr = set.amrap && !setReps(set) ? '' : _fmt(setReps(set));
   let repsLStr = _fmt(set.reps_l);
   let repsRStr = _fmt(set.reps_r);
   let durationStr = fmtSetDuration(set.duration_sec);
@@ -243,7 +252,7 @@
   // input isn't the current source of change. When focused we let the
   // user's typing win until they blur.
   $: if (!weightFocused) weightStr = _fmt(set.weight);
-  $: if (!repsFocused)   repsStr   = _fmt(setReps(set));
+  $: if (!repsFocused)   repsStr   = maxReps ? '' : _fmt(setReps(set));
   $: if (!repsLFocused)  repsLStr  = _fmt(set.reps_l);
   $: if (!repsRFocused)  repsRStr  = _fmt(set.reps_r);
   $: if (!durationFocused) durationStr = fmtSetDuration(set.duration_sec);
@@ -332,7 +341,7 @@
     </span>
   {:else}
     <div class="set-num-wrap">
-      <button class="set-num set-num-btn tap" class:custom={set.number != null}
+      <button class="set-num set-num-btn tap" class:custom={customNum}
         bind:this={numTriggerEl}
         on:click={() => numOpen ? (numOpen = false) : openNumPicker()}
         title={$_('exercise_card.set_number_hint')} aria-label={$_('exercise_card.edit_set_number')}>
@@ -534,17 +543,17 @@
       />
     </div>
   {:else}
-    <div class="set-field">
+    <div class="set-field" class:max={maxReps}>
       <input
         type="number"
         class="set-input"
-        aria-label={$_('exercise_card.reps_set', { values: { n: displayNum } })}
+        aria-label={maxReps ? $_('exercise_card.reps_set_max', { values: { n: displayNum } }) : $_('exercise_card.reps_set', { values: { n: displayNum } })}
         bind:value={repsStr}
         on:input={() => commitReps(repsStr)}
         use:replaceOnType
         on:focus={() => { repsFocused = true; }}
         on:blur={() => { repsFocused = false; commitReps(repsStr); }}
-        placeholder="0"
+        placeholder={maxReps ? $_('exercise_card.reps_max') : '0'}
         inputmode="numeric"
       />
       <!-- No "reps" unit label here — the sets-header column above
@@ -643,7 +652,11 @@
      classes, so every label sits over its column. */
   /* Drop set: indented under the set it follows, no number of its own. */
   .set-row.drop { margin-inline-start: 18px; }
-  .drop-mark { display: inline-flex; align-items: center; justify-content: center; color: var(--text-3); }
+  .set-row.drop .set-field { background: transparent; border-style: dashed; border-color: var(--border-strong); }
+  .set-num.drop-mark { display: inline-flex; align-items: center; justify-content: center; color: var(--accent-ink-2); }
+  /* As many reps as possible: "max" in the empty field, amber, until reps are typed. */
+  .set-field.max { border-style: dashed; border-color: color-mix(in srgb, var(--warning) 55%, transparent); }
+  .set-field.max .set-input::placeholder { color: var(--warning-text); font-weight: 800; text-transform: uppercase; font-size: 13px; letter-spacing: .04em; opacity: 1; }
   .drop-mark .material-symbols-rounded { font-size: 18px; }
   .set-row {
     --c-num: 28px; --c-w: 1.4fr; --c-s: 0.7fr; --c-check: 36px; --c-rpe: 40px; --c-rm: 32px; --row-gap: 6px;

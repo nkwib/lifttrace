@@ -21,6 +21,16 @@ export function memberLetter(i) {
   return LETTERS[i] ?? String(i + 1);
 }
 
+/**
+ * Each member's letter, or null for a row linked to the exercise before it
+ * (a note's hold or change of implement, `linked_to`): it is part of that
+ * exercise, so "Pull up" and its hold are A and ↳, and the next exercise is B.
+ */
+export function memberLetters(exercises) {
+  let n = 0;
+  return (exercises || []).map(ex => (ex?.linked_to ? null : memberLetter(n++)));
+}
+
 /** Working sets with the round each goes by, and where it sits in `sets`. */
 export function numberedWorkingSets(ex) {
   let auto = 0;

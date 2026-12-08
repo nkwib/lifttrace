@@ -27,7 +27,7 @@
     resolveLoadType, resolveSetType, rowShape, distanceUnitOf, fmtSetLabel, fmtSetDuration, parseDuration,
     lastCompletedSession, generateWarmupSets, volumeDelta, withSetUpdated, holdSides, progressionFor,
   } from '../../lib/workout.js';
-  import { supersetRounds, withRoundAdded, memberLetter } from '../../lib/supersetRounds.js';
+  import { supersetRounds, withRoundAdded, memberLetters } from '../../lib/supersetRounds.js';
   import { exerciseLoadTypes, exerciseSetTypes, exerciseDistanceUnits } from '../../stores/settings.js';
   import { holdTimer, holdResult, startHold, stopHold, consumeHoldResult, holdMatches } from '../../stores/holdTimer.js';
   import { applyHold } from '../../lib/holdPhase.js';
@@ -101,6 +101,14 @@
   $: completedSets = exercises.reduce((sum, ex) => sum + (ex.sets?.filter(s => s.completed).length || 0), 0);
   $: progress = totalSets === 0 ? 'none' : allDone ? 'done' : completedSets > 0 ? 'partial' : 'none';
   $: layout = supersetRounds(exercises);
+  $: letters = memberLetters(exercises);
+  // A set's place among its exercise's working sets, drops left out: what its number would be with none of its own.
+  function autoNumOf(member, setIdx) {
+    const sets = exercises[member]?.sets || [];
+    let n = 0;
+    for (let k = 0; k <= setIdx; k++) if (!sets[k]?.warmup && !sets[k]?.drop) n++;
+    return n;
+  }
 
   // ── Last session, per member ─────────────────────────────────────────
   // The same pick as ExerciseCard's "Last" row and auto-fill
@@ -143,7 +151,7 @@
     const cmp = last ? volumeDelta({ ...ex, load_type: loadType }, last.sets, { done: workoutDone }) : null;
     return {
       ex, m, last, loadType, setType, notReps,
-      letter: memberLetter(m),
+      letter: letters[m],
       distanceUnit: distanceUnitOf(ex, unit === 'lbs', $exerciseDistanceUnits),
       done: working.filter(s => s.completed).length,
       total: working.length,
@@ -290,7 +298,7 @@
   }
   $: warmupsDone = layout.warmups.length > 0 && layout.warmups.every(w => w.set.completed);
   function summaryOf(entries) {
-    return entries.map(e => `${memberLetter(e.member)} ${fmtSetLabel(exercises[e.member], e.set, members[e.member]?.distanceUnit)}`).join(' · ');
+    return entries.map(e => `${letters[e.member] ?? '↳'} ${fmtSetLabel(exercises[e.member], e.set, members[e.member]?.distanceUnit)}`).join(' · ');
   }
   $: roundLabel = layout.current != null
     ? $_('superset_card.round_of', { values: { n: layout.current, count: layout.count } })
@@ -375,7 +383,7 @@
         <!-- The members by name, so two supersets don't look alike folded. -->
         <div class="ss-names">
           {#each members as mb (mb.m)}
-            <span class="ss-name"><span class="ss-letter sm">{mb.letter}</span>{memberName(mb.ex)}{#if mb.ex.review?.asks?.length}<span class="material-symbols-rounded ss-name-check" aria-hidden="true">help</span><span class="sr-only">, {$_('note_review.chip')}</span>{/if}</span>
+            <span class="ss-name" class:linked={!mb.letter}>{#if mb.letter}<span class="ss-letter sm">{mb.letter}</span>{:else}<span class="material-symbols-rounded ss-link-mark sm" aria-hidden="true">subdirectory_arrow_right</span>{/if}{memberName(mb.ex)}{#if mb.ex.review?.asks?.length}<span class="material-symbols-rounded ss-name-check" aria-hidden="true">help</span><span class="sr-only">, {$_('note_review.chip')}</span>{/if}</span>
           {/each}
         </div>
       </div>
@@ -396,10 +404,11 @@
         <!-- The exercises: who A, B and C are, and what can be done to each. -->
         <div class="ss-members">
           {#each members as mb, i (mb.ex.uuid || mb.ex.exercise_id || i)}
-            <div class="ss-member" class:done={mb.total > 0 && mb.done === mb.total}>
+            <div class="ss-member" class:done={mb.total > 0 && mb.done === mb.total} class:linked={!mb.letter}>
               <!-- svelte-ignore a11y_no_static_element_interactions -->
               <div class="ss-member-head" on:contextmenu|preventDefault={() => dispatch('menu', { idx: startIdx + i })}>
-                <span class="ss-letter">{mb.letter}</span>
+                {#if mb.letter}<span class="ss-letter">{mb.letter}</span>
+                {:else}<span class="material-symbols-rounded ss-link-mark" aria-hidden="true">subdirectory_arrow_right</span>{/if}
                 <div class="ss-member-info">
                   <div class="ss-member-name-row">
                     <span class="ss-member-name">{memberName(mb.ex)}</span>
@@ -549,9 +558,10 @@
                   {#if warmupsDone}<span class="material-symbols-rounded ss-round-fold" aria-hidden="true">expand_less</span>{/if}
                 </div>
                 {#each layout.warmups as e (`${e.member}:${e.setIdx}`)}
-                  <div class="ss-entry">
+                  <div class="ss-entry" class:linked={!letters[e.member]}>
                     <div class="ss-entry-caption">
-                      <span class="ss-letter sm">{memberLetter(e.member)}</span>
+                      {#if letters[e.member]}<span class="ss-letter sm">{letters[e.member]}</span>
+                      {:else}<span class="material-symbols-rounded ss-link-mark sm" aria-hidden="true">subdirectory_arrow_right</span>{/if}
                       <span class="ss-entry-name">{memberName(exercises[e.member])}</span>
                     </div>
                     <SetRow
@@ -590,10 +600,11 @@
                   {#if round.done}<span class="material-symbols-rounded ss-round-fold" aria-hidden="true">expand_less</span>{/if}
                 </div>
                 {#each round.entries as e (`${e.member}:${e.setIdx}`)}
-                  <div class="ss-entry">
+                  <div class="ss-entry" class:linked={!letters[e.member]}>
                     {#if !e.set.drop}
                     <div class="ss-entry-caption">
-                      <span class="ss-letter sm">{memberLetter(e.member)}</span>
+                      {#if letters[e.member]}<span class="ss-letter sm">{letters[e.member]}</span>
+                      {:else}<span class="material-symbols-rounded ss-link-mark sm" aria-hidden="true">subdirectory_arrow_right</span>{/if}
                       <span class="ss-entry-name">{memberName(exercises[e.member])}</span>
                       {#if lastFor(members[e.member], round.number)}
                         <span class="ss-entry-last">{$_('superset_card.last', { values: { set: lastFor(members[e.member], round.number) } })}</span>
@@ -603,6 +614,7 @@
                     <SetRow
                       set={e.set}
                       setNum={round.number}
+                      autoNum={autoNumOf(e.member, e.setIdx)}
                       isNext={layout.next?.member === e.member && layout.next?.setIdx === e.setIdx}
                       isPR={prFlagsByIdx[startIdx + e.member]?.has(e.setIdx)}
                       {unit}
@@ -848,6 +860,12 @@
   }
 
   .ss-entry + .ss-entry { margin-top: 4px; }
+  /* A row linked to the exercise above it (its hold): under it, in every round. */
+  .ss-entry.linked { margin-inline-start: 14px; padding-top: 2px; border-top: 1px dashed var(--border); }
+  .ss-link-mark { display: inline-flex; width: 22px; justify-content: center; flex-shrink: 0; font-size: 18px; color: var(--accent-ink-2); }
+  .ss-link-mark.sm { width: 16px; font-size: 15px; }
+  .ss-member.linked { padding-left: 24px; }
+  .ss-name.linked { color: var(--text-2); }
   .ss-entry-caption {
     display: flex; align-items: center; gap: 6px; min-width: 0;
     padding: 4px 2px 2px;

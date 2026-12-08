@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const { supersetRounds, withRoundAdded, memberLetter, numberedWorkingSets } = await import('../src/lib/supersetRounds.js');
+const { supersetRounds, withRoundAdded, memberLetter, memberLetters, numberedWorkingSets } = await import('../src/lib/supersetRounds.js');
 const { nextUp } = await import('../src/lib/rest-next.js');
 
 const set = (weight, reps, over = {}) => ({ weight, reps, completed: false, ...over });
@@ -138,4 +138,12 @@ test('a member with no sets yet: in no round, and gets one when a round is added
   // Round 2 for both: Row's first set is put there explicitly.
   assert.equal(after[1].sets[0].number, 2);
   assert.equal(pick(supersetRounds(after).rounds[1]), 'A1 B0');
+});
+
+test('a row linked to the exercise before it has no letter of its own, so the next exercise is B', () => {
+  const pull = { ...ex(1, 'Pull up', [set(0, 6)]), uuid: 'p' };
+  const hold = { ...ex(1, 'Pull up', [set(0, 0, { duration_sec: 10 })]), linked_to: 'p', link_kind: 'hold' };
+  const row = ex(2, 'Row', [set(40, 8)]);
+  assert.deepEqual(memberLetters([pull, hold, row]), ['A', null, 'B']);
+  assert.deepEqual(memberLetters([pull, row]), ['A', 'B']);
 });

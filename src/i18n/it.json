@@ -569,7 +569,9 @@
     "set_type_distance_hint": "quanta strada fai, con o senza carico: vogatore, SkiErg, slitta, trasporti, corse",
     "set_type_calories": "Calorie",
     "set_type_calories_hint": "le calorie indicate da una macchina: air bike, echo bike",
-    "distance_unit": "Unità di distanza"
+    "distance_unit": "Unità di distanza",
+    "reps_max": "max",
+    "reps_set_max": "Ripetizioni, serie {n}: fino a cedimento"
   },
   "coaching_dialogs": {
     "cancel": "Annulla"
