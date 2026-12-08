@@ -67,7 +67,7 @@
     const a = document.activeElement;
     if (a && a !== document.body && root?.contains(a)) return;
     const next = paste && open[0] ? root?.querySelector('#' + askId(open[0].key) + ' button') : null;
-    (next || primary || field)?.focus();
+    (next || (primary?.isConnected ? primary : null) || field)?.focus();
   }
   /** Resolve N: bring the first open item into view and put focus on its first answer. */
   async function resolve() {
