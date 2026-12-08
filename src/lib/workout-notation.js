@@ -893,12 +893,13 @@ function interpret(chunk, env) {
     if (asReps) f.reps = n.v;
     flag(n, 'unknown_token', [['load', 'a load'], ['reps', 'reps'], ['ignore', 'not a quantity']], asReps ? 'reps' : 'load');
   }
-  // "@": RPE once a load is known, a load otherwise
+  // "@": RPE once a load is known or after sets x reps (5 to 10), a load otherwise
   for (const g of singles.filter(s => s.at)) {
     const n = g.parts[0];
     if (n.k !== 'n' || n.used) continue;
     if (f.load != null || f.loadRaw) { f.rpe = n.v; }
     else if (n.v > 10) { f.load = n.v; }
+    else if (f.sets != null && (f.reps != null || f.repsRange != null) && n.v >= 5 && n.v % 0.5 === 0) { f.rpe = n.v; }
     else {
       f.load = n.v;
       flag(n, 'unit', [['load', `${n.v} as a load`], ['rpe', `RPE ${n.v}`]], 'load');

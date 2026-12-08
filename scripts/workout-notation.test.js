@@ -422,8 +422,25 @@ test('RPE and RIR: @ after a load is RPE, @ alone is a load', () => {
   assert.equal(seg('Bench 3x5 100 RPE 8').rpe, 8);
   assert.equal(seg('Bench 3x5 100 RIR 2').rir, 2);
   assert.equal(seg('6 lat machine @50').load, 50);
-  const bare = item('Bench 3x8 @8');
-  assert.ok(flagged(bare, 'unit'), 'a bare @8 after reps could be 8 kg or RPE 8');
+});
+
+test('bare @N after sets x reps is RPE (5 to 10); anything less certain stays a flagged load', () => {
+  for (const [text, rpe] of [['Bench 3x8 @8', 8], ['Squat 4x5 @7.5', 7.5], ['Squat 4x5 @7,5', 7.5], ['Bench 5x5 @10', 10]]) {
+    const it = item(text);
+    assert.equal(it.segments[0].rpe, rpe, text);
+    assert.equal(it.segments[0].load, null, text);
+    assert.equal(it.ambiguities.length, 0, text);
+  }
+  assert.equal(item('Bench 3x8 @8').segments[0].sets, 3);
+  assert.equal(item('Bench 3x8 100 @8').segments[0].load, 100);
+  // too low for an RPE, or no sets x reps in front: could be a load, so it is flagged
+  for (const text of ['Lateral raise 3x12 @4', 'Bench 3x8 @5.2', '6 lat machine @8', 'Curl 10 @8']) {
+    const it = item(text);
+    assert.equal(it.segments[0].load != null, true, text);
+    assert.equal(it.segments[0].rpe, null, text);
+    assert.ok(flagged(it, 'unit'), text);
+  }
+  assert.equal(item('Bench 3x12 @14').segments[0].load, 14);
 });
 
 test('per-set lists: 60x10 80x8 100x6 and 100x5 @7, 105x4 @8', () => {
@@ -858,7 +875,7 @@ test('corpus: full corpus, set-level F1 >= 0.85 with grouping and rounds', (t) =
   const results = scoreAll(() => true);
   const s = summarize(results);
   t.diagnostic(`all (${s.cases} cases): ${fmt(s)}`);
-  assert.equal(results.length, 56);
+  assert.equal(results.length, 57);
   assert.ok(s.f1 >= 0.85, `corpus F1 ${s.f1}`);
   assert.ok(s.precision >= 0.9, `corpus precision ${s.precision}`);
   assert.ok(s.groupingExact >= 0.9, `grouping exact ${s.groupingExact}`);

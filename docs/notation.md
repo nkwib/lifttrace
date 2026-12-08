@@ -67,9 +67,11 @@ load, the magnitudes and the block's rounds decide the reading; when it is not
 certain it is flagged as `sets_or_weight` with readings `sets_x_reps`,
 `weight_x_reps`, `reps_x_weight`.
 
-`@` is a load. It is an RPE only when a load was already given before it
-(`150x3 @8`) or when written `RPE 8`. `RIR 2` goes to `rir`. A bare `@8` after
-reps is flagged (`unit`).
+`@` is a load. It is an RPE when a load was already given before it
+(`150x3 @8`), when written `RPE 8`, or when it follows sets x reps with no load
+(`Bench 3x8 @8`, value 5 to 10 in half steps). `RIR 2` goes to `rir`. Any other
+bare `@N` (`3x12 @4`, `6 lat machine @8`, `Curl 10 @8`) is read as a load and
+flagged (`unit`).
 
 ### Per side
 
