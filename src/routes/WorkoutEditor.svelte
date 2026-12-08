@@ -601,12 +601,17 @@
   // program holds targets, not sets, so the sets of the plan become target_sets
   // (drop sets are not counted) and the first set gives the weight.
   function addPlanned(entries) {
-    const planned = (entries || []).map(({ sets, ...rest }) => {
+    // A program keeps the plan only: no sets, and no Check question (that is for a day's log).
+    const planned = (entries || []).map(({ sets, review, ...rest }) => {
       const working = (sets || []).filter(s => !s.drop);
       const first = working[0];
       return { ...rest, sets: [], target_sets: working.length || 1, target_weight: first?.weight ? String(first.weight) : '' };
     });
     if (planned.length) template.exercises = [...exercises, ...planned];
+  }
+  function removePlanned(uuids) {
+    const drop = new Set(uuids);
+    template.exercises = exercises.filter(e => !drop.has(e.uuid));
   }
 
   function updateExercise(idx, field, value) {
@@ -1226,7 +1231,7 @@
 
 <!-- Exercise picker -->
 <Sheet title={$_('diary_extra.add_exercise_action')} open={showPicker} wide on:close={() => { showPicker = false; addingToSsId = null; replacingIdx = null; }} height="full">
-  <ExercisePicker programEntries={exercises} notes={replacingIdx == null && !addingToSsId} on:select={e => addExercise(e.detail)} on:addplan={e => addPlanned(e.detail)} />
+  <ExercisePicker programEntries={exercises} notes={replacingIdx == null && !addingToSsId} on:select={e => addExercise(e.detail)} on:addplan={e => addPlanned(e.detail)} {removePlanned} />
 </Sheet>
 
 <!-- One Load Type chooser for every row: it is portaled to <body> and

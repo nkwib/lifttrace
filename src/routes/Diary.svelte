@@ -1722,6 +1722,12 @@
     if (!entries?.length) return;
     await saveWorkout($currentDate, { ...($todayLog || {}), exercises: [...exercises, ...entries] });
   }
+  // Undo of a note line added on a guess. The rows are found by uuid, so another day is left alone.
+  async function removePlanned(uuids) {
+    const drop = new Set(uuids);
+    if (!exercises.some(e => drop.has(e.uuid))) return;
+    await saveWorkout($currentDate, { ...($todayLog || {}), exercises: exercises.filter(e => !drop.has(e.uuid)) });
+  }
 
   // The "Check" chip: an entry added from a note with a guess in it (note-review.js).
   let reviewUuid = null;
@@ -3533,7 +3539,7 @@
 
   <!-- Exercise picker -->
   <Sheet title={$_('diary_extra.add_exercise_action')} open={showPicker} on:close={() => { showPicker = false; replacingIdx = null; pickerTargetSupersetId = null; }} height="full" wide>
-    <ExercisePicker templateId={$todayLog?.template_id} notes={replacingIdx == null && pickerTargetSupersetId == null} on:select={e => addExercise(e.detail)} on:addplan={e => addPlanned(e.detail)} />
+    <ExercisePicker templateId={$todayLog?.template_id} notes={replacingIdx == null && pickerTargetSupersetId == null} on:select={e => addExercise(e.detail)} on:addplan={e => addPlanned(e.detail)} {removePlanned} />
   </Sheet>
 
   <SmartLogModal

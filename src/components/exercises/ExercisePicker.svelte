@@ -17,7 +17,8 @@
   import NoteTab from './NoteTab.svelte';
 
   // notes: false hides the Note tab (replace and add-to-superset take exactly one exercise).
-  export let templateId = null, programEntries = [], initialText = '', notes = true;
+  // removePlanned(uuids): the host takes back rows the Note tab added (its Undo toast).
+  export let templateId = null, programEntries = [], initialText = '', notes = true, removePlanned = null;
   const dispatch = createEventDispatcher();
   let tab = initialText && notes ? 'notes' : 'find';
   let exercises = [], workouts = [], templateEntries = [], loading = true;
@@ -140,7 +141,7 @@
       {/if}
     </div>
   {:else}
-    <NoteTab {library} unit={$weightUnit === 'kg' ? 'kg' : 'lbs'} {initialText} on:add={planAdded} on:created={e => exercises = [...exercises, e.detail]} />
+    <NoteTab {library} unit={$weightUnit === 'kg' ? 'kg' : 'lbs'} {initialText} remove={removePlanned} on:add={planAdded} on:created={e => exercises = [...exercises, e.detail]} />
   {/if}
 </div>
 <ExerciseInfoSheet bind:open={detailsOpen} exercise={selected} showAddButton on:add={e => select(e.detail)} />

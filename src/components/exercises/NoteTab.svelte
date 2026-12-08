@@ -12,21 +12,24 @@
    */
   import { createEventDispatcher, onMount, tick } from 'svelte';
   import { _ } from 'svelte-i18n';
-  import { buildPlan, planToEntries, blockAddable, nameKey, withAlias } from '../../lib/note-plan.js';
-  import { dialectLabel } from '../../lib/note-labels.js';
+  import { buildPlan, planToEntries, blockAddable, nameKey, withAlias, ambNumbers } from '../../lib/note-plan.js';
+  import { dialectLabel, readingLabel } from '../../lib/note-labels.js';
   import { exerciseAliases, noteDialect } from '../../stores/settings.js';
+  import { showToast } from '../../stores/toast.js';
   import NoteChips from './NoteChips.svelte';
   import NoteBlock from './NoteBlock.svelte';
   import ExerciseEditor from './ExerciseEditor.svelte';
 
-  export let library, unit = 'kg', initialText = '';
+  /** remove(uuids): takes back rows this tab added (the Undo of a line added on a guess); it outlives the sheet. */
+  export let library, unit = 'kg', initialText = '', remove = null;
   const dispatch = createEventDispatcher();
   let text = initialText, field, root, choices = {}, nudge = false;
   let creatorOpen = false, creatorFor = null, creatorAt = null, announce = '', timer;
   // Pasted blocks are added or skipped one at a time (never all at once): by block text, so an edit elsewhere keeps the answers.
   let handled = {};
 
-  onMount(() => { field?.focus(); field?.setSelectionRange(text.length, text.length); return () => clearTimeout(timer); });
+  let alive = true;
+  onMount(() => { field?.focus(); field?.setSelectionRange(text.length, text.length); return () => { alive = false; clearTimeout(timer); }; });
 
   // One line is read live under the field; more than one is a pasted workout, shown as blocks.
   $: paste = /\n\s*\S/.test(text.trim());
@@ -94,12 +97,37 @@
     settle(creatorAt);
   }
 
+  // What Add takes for granted on one line: an amber name's best candidate, an open reading's suggestion.
+  function assumptions(b) {
+    const out = [];
+    for (const m of b.members) {
+      if (m.status === 'skip') continue;
+      if (m.role === 'main' && !m.pick && m.guess) out.push(m.guess.name);
+      for (const a of m.ambs) if (a.state === 'pending') out.push(readingLabel($_, a.reading, ambNumbers(a.amb, text), unit));
+    }
+    return out;
+  }
   function add() {
     if (!block) return;
     if (!ready) { nudge = 'line'; setTimeout(() => nudge = false, 1200); return; }
-    dispatch('add', planToEntries(plan, { unit }));
+    const entries = planToEntries(plan, { unit });
+    const assumed = assumptions(block);
+    const before = { text, choices };
+    dispatch('add', entries);
     text = ''; choices = {};
     field?.focus();
+    if (!assumed.length) return;
+    // The entry carries the Check chip; the toast says what was assumed, and Undo takes the line back.
+    let undone = false;
+    showToast($_('note_tab.assumed', { values: { what: assumed.join(', ') } }), 6000, 'default', {
+      label: $_('common.undo'),
+      onClick: () => {
+        if (undone) return;
+        undone = true;
+        remove?.(entries.map(e => e.uuid));
+        if (alive && !text.trim()) { text = before.text; choices = before.choices; tick().then(() => field?.focus()); }
+      },
+    });
   }
   function keydown(e) {
     // One line: Enter adds it. A pasted workout has its own Add per block, so Enter is a new line there.

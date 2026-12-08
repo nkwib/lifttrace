@@ -129,9 +129,10 @@ test('a guess goes in as read; the diary\'s Check asks again and re-plans the en
     const { field } = await openNote(page);
     await field.fill('Leg press 15x8');
     await page.getByRole('group',{name:/what do you mean/}).waitFor();
-    // Amber does not hold the Add back: the suggested reading goes in, flagged.
+    // Amber does not hold the Add back: the suggested reading goes in, flagged, and a toast says what was assumed.
     await field.press('Enter');
     await page.waitForFunction(() => document.querySelector('textarea')?.value === '');
+    await page.locator('.toast', {hasText:'Read as 15 kg × 8 reps'}).getByRole('button',{name:'Undo'}).waitFor();
     let e = (await logged(1)).at(-1);
     assert.deepEqual([e.sets.length, e.sets[0].weight, e.sets[0].reps], [1, 15, 8]);
     assert.equal(e.review.asks[0].kind, 'sets_or_weight');
@@ -150,6 +151,31 @@ test('a guess goes in as read; the diary\'s Check asks again and re-plans the en
     assert.equal(e.sets[0].reps, 8);
     assert.equal(e.review, undefined, 'answered, the entry is no longer flagged');
     await check.waitFor({state:'detached'});
+  } finally { await page.context().close(); }
+});
+
+test('Undo on the assumption toast takes the line back into the field', async () => {
+  const page = await openPage(server,client);
+  try {
+    const { field } = await openNote(page);
+    await field.fill('Leg press 15x8');
+    await page.getByRole('group',{name:/what do you mean/}).waitFor();
+    await field.press('Enter');
+    const toast = page.locator('.toast', {hasText:'Read as 15 kg × 8 reps'});
+    await toast.waitFor();
+    assert.equal((await logged(1)).length, 1);
+    await shot(page,'note-assumed-toast',390);
+    await toast.getByRole('button',{name:'Undo'}).click();
+    await page.waitForFunction(() => document.querySelector('textarea')?.value === 'Leg press 15x8');
+    let rows = await logged();
+    for (let i = 0; i < 50 && rows.length; i++) { await new Promise(r => setTimeout(r, 100)); rows = await logged(); }
+    assert.equal(rows.length, 0, 'the row is gone');
+    await toast.waitFor({state:'detached'});
+    // A line with nothing assumed goes in without a toast.
+    await field.fill('Leg press 3x8 50');
+    await field.press('Enter');
+    assert.equal((await logged(1)).length, 1);
+    assert.equal(await page.locator('.toast-action').count(), 0);
   } finally { await page.context().close(); }
 });
 
