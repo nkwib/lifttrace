@@ -1,3 +1,4 @@
+import { catalogReplace, catalogTables } from '../../src/lib/catalog/transfer.js';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -298,7 +299,8 @@ function restoreFromZip(zip) {
     db.prepare('DELETE FROM workout_templates').run();
     db.prepare('DELETE FROM program_assignments').run();
     db.prepare('DELETE FROM programs').run();
-    db.prepare('DELETE FROM exercises WHERE is_global = 0').run(); // keep global seeds, restore custom
+    if (Array.isArray(data.exercise_names)) db.prepare('DELETE FROM exercises').run();
+    else db.prepare('DELETE FROM exercises WHERE is_global = 0').run(); // keep global seeds, restore custom
     // OIDC: clear in dependency order — links FK to providers, both FK to users.
     try { db.prepare('DELETE FROM user_oidc_links').run(); } catch {}
     try { db.prepare('DELETE FROM oidc_providers').run(); } catch {}
@@ -336,9 +338,23 @@ function restoreFromZip(zip) {
     // every phone pulls the restored rows, the deleted ones as deleted, and
     // drops them. A backup from before deleted_at has none: all alive.
 
-    // Restore custom exercises (user-created, not global seeds)
-    const insExercise = db.prepare(`INSERT OR IGNORE INTO exercises (id,name,category,primary_muscles,secondary_muscles,equipment,instructions,tips,img_url,gif_url,video_url,external_id,source,is_global,created_by,created_at,load_type,set_type,field_times,deleted_at) VALUES (@id,@name,@category,@primary_muscles,@secondary_muscles,@equipment,@instructions,@tips,@img_url,@gif_url,@video_url,@external_id,@source,@is_global,@created_by,@created_at,@load_type,@set_type,@field_times,@deleted_at)`);
-    for (const e of data.exercises || []) insExercise.run({ load_type: null, set_type: null, field_times: null, deleted_at: null, ...e });
+    // Catalog metadata references the source exercise ids in the same archive.
+    const insExercise = db.prepare(`INSERT OR IGNORE INTO exercises (id,name,category,primary_muscles,secondary_muscles,equipment,instructions,tips,img_url,gif_url,video_url,external_id,source,is_global,created_by,created_at,load_type,set_type,field_times,deleted_at,license,license_url,license_author) VALUES (@id,@name,@category,@primary_muscles,@secondary_muscles,@equipment,@instructions,@tips,@img_url,@gif_url,@video_url,@external_id,@source,@is_global,@created_by,@created_at,@load_type,@set_type,@field_times,@deleted_at,@license,@license_url,@license_author)`);
+    for (const e of data.exercises || []) insExercise.run({ license:null, license_url:null, license_author:null, load_type: null, set_type: null, field_times: null, deleted_at: null, ...e });
+
+    for (const table of catalogTables) {
+      // Devices that already pulled the old rows need their tombstones.
+      db.prepare(`UPDATE ${table} SET updated_at=datetime('now'),deleted_at=datetime('now') WHERE deleted_at IS NULL`).run();
+      if (table === 'exercise_names') {
+        db.prepare("DELETE FROM exercise_names WHERE scope='user' AND user_id IS NOT NULL AND user_id NOT IN (SELECT id FROM users)").run();
+        db.prepare("UPDATE exercise_names SET text='',fold='' WHERE scope='user' AND deleted_at IS NOT NULL").run();
+      }
+      const now = db.prepare("SELECT datetime('now') AS t").get().t;
+      for (const row of data[table] || []) {
+        const {statement,values} = catalogReplace(table,{...row,updated_at:now});
+        db.prepare(statement).run(...values);
+      }
+    }
 
     const insProgram = db.prepare(`INSERT OR IGNORE INTO programs (id,name,description,goal,created_by,visibility,created_at,duration_weeks,advance_mode,on_complete,field_times,deleted_at) VALUES (@id,@name,@description,@goal,@created_by,@visibility,@created_at,@duration_weeks,@advance_mode,@on_complete,@field_times,@deleted_at)`);
     for (const p of data.programs || []) insProgram.run({ field_times: null, deleted_at: null, ..._withProgramDefaults(p) });
@@ -677,6 +693,7 @@ function dumpDatabase() {
   const safe = (sql) => { try { return db.prepare(sql).all(); } catch { return []; } };
   return {
     users:               db.prepare('SELECT * FROM users').all(),
+    ...Object.fromEntries(catalogTables.map(t => [t, db.prepare(`SELECT * FROM ${t}`).all()])),
     exercises:           db.prepare('SELECT * FROM exercises').all(),
     programs:            db.prepare('SELECT * FROM programs').all(),
     workout_templates:   db.prepare('SELECT * FROM workout_templates').all(),

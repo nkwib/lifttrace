@@ -1,0 +1,12 @@
+// Fixed identifiers for untrusted backup and sync input. Values stay bound.
+export const catalogColumns = {
+  exercise_names: 'id canonical_uuid exercise_id locale text fold kind scope user_id source author license license_url source_url updated_at deleted_at',
+  exercise_media: 'id exercise_id kind url source source_url author license license_url is_main status checked_at updated_at deleted_at',
+};
+export const catalogTables = Object.keys(catalogColumns);
+
+export function catalogReplace(table, row) {
+  const columns = catalogColumns[table].split(' ');
+  return { statement: `INSERT OR REPLACE INTO ${table} (${columns}) VALUES (${columns.map(() => '?')})`,
+    values: columns.map(k => row[k] ?? null) };
+}

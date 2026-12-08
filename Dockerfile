@@ -25,6 +25,8 @@ COPY server/ .
 COPY src/lib/exercise-sources/ /src/lib/exercise-sources/
 # The trained-day rule (issue #121) is one file the app and the server both
 # use; the server imports it the same way.
+COPY src/lib/catalog/ /src/lib/catalog/
+COPY src/lib/search-text.js /src/lib/search-text.js
 COPY src/lib/trained-day.js /src/lib/trained-day.js
 COPY src/lib/cardio-input.js /src/lib/cardio-input.js
 COPY src/lib/week-start.js /src/lib/week-start.js

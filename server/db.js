@@ -1,3 +1,4 @@
+import { catalogSchema } from '../src/lib/catalog/schema.js';
 import Database from 'better-sqlite3';
 import path from 'path';
 import fs from 'fs';
@@ -534,6 +535,11 @@ addColumnIfMissing('exercises', 'load_type', 'load_type TEXT DEFAULT NULL');
 // Library-level set type (issue #89): 'reps' | 'time', NULL = unset. Timed
 // exercises (plank, wall sit, dead hang) log a duration instead of reps.
 addColumnIfMissing('exercises', 'set_type', 'set_type TEXT DEFAULT NULL');
+db.exec(catalogSchema);
+for (const column of ['license', 'license_url', 'license_author']) {
+  addColumnIfMissing('exercises', column, column + ' TEXT');
+}
+
 
 // Pinned cardio templates (NT activity_log parity).
 addColumnIfMissing('cardio_log', 'is_template', 'is_template INTEGER DEFAULT 0');

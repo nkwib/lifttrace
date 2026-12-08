@@ -295,6 +295,9 @@ const LEFT_TO_TRIGGER = {
 };
 test('every table is backed up and every column restored', { skip }, async () => {
   const { readFileSync } = await import('node:fs');
+  const { catalogColumns, catalogReplace } = await import('../src/lib/catalog/transfer.js');
+  const archive = new (serverRequire('adm-zip'))(join(S.dir, 'backups', await S.backup()));
+  const exported = JSON.parse(archive.readAsText('database.json'));
   const src = readFileSync(new URL('../server/routes/full-backup.js', import.meta.url), 'utf8');
   const dump = src.slice(src.indexOf('function dumpDatabase'));
   const restore = src.slice(src.indexOf('function restoreFromZip'), src.indexOf('function dumpDatabase'));
@@ -305,7 +308,11 @@ test('every table is backed up and every column restored', { skip }, async () =>
   const tables = S.sql((d) => d.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).all().map((r) => r.name));
   for (const t of tables) {
     if (NOT_BACKED_UP.has(t)) continue;
-    assert.match(dump, new RegExp(`\\b${t}:`), `${t} is in the backup`);
+    if (Object.hasOwn(catalogColumns,t)) {
+      assert.ok(Array.isArray(exported[t]), t + ' is in database.json');
+      const sql = catalogReplace(t,{}).statement;
+      written[t] = new Set(sql.match(/\(([^)]*)\)/)[1].split(','));
+    } else assert.match(dump, new RegExp(`\\b${t}:`), `${t} is in the backup`);
     if (NOT_RESTORED.has(t)) continue;
     assert.ok(written[t], `${t} is restored`);
     for (const { name } of S.sql((d) => d.prepare(`PRAGMA table_info(${t})`).all())) {

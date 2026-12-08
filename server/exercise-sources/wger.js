@@ -2,22 +2,13 @@ import db from '../db.js';
 import { logger } from '../logger.js';
 import { fetchWgerRows } from '../../src/lib/exercise-sources/wger.js';
 
+import { wgerMetadata } from '../../src/lib/catalog/wger-import.js';
+
 export async function seedFromWger() {
-  // Pre-check + resurrect: no-op for live rows, resurrect soft-deleted
-  // rows in place to keep exercise_id references in workout_log JSON
-  // blobs valid (#49).
-  const liveExtIds = new Set(
-    db.prepare(`SELECT external_id FROM exercises
-                WHERE source = 'wger' AND external_id IS NOT NULL AND deleted_at IS NULL`)
-      .all().map(r => String(r.external_id))
-  );
-  const resurrectByExtId = db.prepare(
-    `UPDATE exercises
-       SET deleted_at = NULL, updated_at = datetime('now')
-     WHERE source = 'wger' AND external_id = ? AND deleted_at IS NOT NULL`
-  );
+  const lookup = db.prepare("SELECT id, deleted_at FROM exercises WHERE source='wger' AND external_id=? AND is_global=1");
+  const revive = db.prepare("UPDATE exercises SET deleted_at=NULL, updated_at=datetime('now') WHERE id=?");
   const insert = db.prepare(
-    `INSERT OR IGNORE INTO exercises
+    `INSERT INTO exercises
       (name, category, primary_muscles, secondary_muscles, equipment,
        instructions, img_url, external_id, source, is_global)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'wger', 1)`
@@ -29,24 +20,26 @@ export async function seedFromWger() {
     logger.error(`[wger] ${e.message}`);
     return 0;
   }
-  let count = 0, skipped = 0, resurrected = 0;
-  for (const r of rows) {
-    if (r.external_id != null && liveExtIds.has(String(r.external_id))) { skipped++; continue; }
-    if (r.external_id != null) {
-      const rs = resurrectByExtId.run(String(r.external_id));
-      if (rs.changes > 0) { resurrected++; continue; }
+  let count = 0;
+  db.transaction(() => {
+    const statements = new Map();
+    for (const row of rows) {
+      const existing = lookup.get(row.external_id);
+      let id = existing?.id;
+      if (!existing) {
+        id = insert.run(row.name, row.category, JSON.stringify(row.primary_muscles),
+          JSON.stringify(row.secondary_muscles), JSON.stringify(row.equipment), row.instructions,
+          row.img_url, row.external_id).lastInsertRowid;
+        count++;
+      } else if (existing.deleted_at) {
+        revive.run(id);
+        count++;
+      }
+      for (const {statement, values} of wgerMetadata(row, id)) {
+        if (!statements.has(statement)) statements.set(statement, db.prepare(statement));
+        statements.get(statement).run(...values);
+      }
     }
-    const res = insert.run(
-      r.name, r.category,
-      JSON.stringify(r.primary_muscles),
-      JSON.stringify(r.secondary_muscles),
-      JSON.stringify(r.equipment),
-      r.instructions,
-      r.img_url,
-      r.external_id,
-    );
-    if (res.changes > 0) count++;
-  }
-  logger.info(`[wger] processed ${rows.length}, inserted ${count}, resurrected ${resurrected}, skipped ${skipped} already-present`);
-  return count + resurrected;
+  })();
+  return count;
 }
