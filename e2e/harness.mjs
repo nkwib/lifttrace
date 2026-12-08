@@ -234,9 +234,22 @@ export async function checkPage(page, { skip = [], axeExclude = [] } = {}) {
   return problems;
 }
 
+// An axe scan during an entrance or exit transition (Svelte's fly and fade
+// animate opacity) measures blended colours and fails contrast at random,
+// more often on a loaded machine. Wait, briefly, for finite animations to
+// end; infinite ones (pulses, spinners) never do, so they don't count.
+async function settleAnimations(page, timeout = 2000) {
+  await page.waitForFunction(() => document.getAnimations().every((a) => {
+    if (a.playState !== 'running') return true;
+    const timing = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+    return !!timing && timing.iterations === Infinity;
+  }), null, { timeout, polling: 'raf' }).catch(() => {});
+}
+
 // Failure helper: saves a screenshot (path only in the message, nobody has
 // to open it unless the text is not enough) and throws a compact report.
 export async function expectClean(page, label, opts) {
+  await settleAnimations(page);
   const problems = await checkPage(page, opts);
   if (!problems.length) return;
   const dir = path.join(tmpdir(), 'lt-e2e-shots');
