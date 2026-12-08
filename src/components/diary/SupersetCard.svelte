@@ -348,6 +348,7 @@
     on:removed
     on:menu={() => dispatch('menu', { idx: startIdx })}
     on:info={() => dispatch('info', { idx: startIdx })}
+    on:review={() => dispatch('review', { idx: startIdx })}
   />
 {:else}
   <div class="superset-card" class:all-done={allDone} data-progress={progress}>
@@ -374,7 +375,7 @@
         <!-- The members by name, so two supersets don't look alike folded. -->
         <div class="ss-names">
           {#each members as mb (mb.m)}
-            <span class="ss-name"><span class="ss-letter sm">{mb.letter}</span>{memberName(mb.ex)}</span>
+            <span class="ss-name"><span class="ss-letter sm">{mb.letter}</span>{memberName(mb.ex)}{#if mb.ex.review?.asks?.length}<span class="material-symbols-rounded ss-name-check" aria-hidden="true">help</span><span class="sr-only">, {$_('note_review.chip')}</span>{/if}</span>
           {/each}
         </div>
       </div>
@@ -409,6 +410,11 @@
                       {:else if !mb.notReps}<span class="material-symbols-rounded" aria-hidden="true">straighten</span>{/if}
                       {#if mb.notReps}<span class="material-symbols-rounded" aria-hidden="true">{SET_TYPE_ICON[mb.setType]}</span>{$_(`exercise_card.set_type_${mb.setType}`)}{/if}
                     </button>
+                    {#if mb.ex.review?.asks?.length}
+                      <button class="review-chip tap" on:click|stopPropagation={() => dispatch('review', { idx: startIdx + i })} aria-label={$_('note_review.chip_label')}>
+                        <span class="material-symbols-rounded" aria-hidden="true">help</span>{$_('note_review.chip')}
+                      </button>
+                    {/if}
                   </div>
                 </div>
                 <div class="ss-member-actions">
@@ -737,6 +743,7 @@
   .ss-member.done .ss-letter { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success-text); }
   .ss-member-info { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
   .ss-member-name-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+  .ss-name-check { font-size: 14px; color: var(--warning-text); margin-left: 2px; vertical-align: -2px; }
   .ss-member-name {
     font-size: 14px; font-weight: 700; color: var(--text-1); line-height: 1.3;
     display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical;

@@ -1,4 +1,26 @@
 {
+  "note_review": {
+    "chip": "Controlla",
+    "chip_label": "Controlla cosa ho letto dalla nota",
+    "title": "Controlla cosa ho letto",
+    "from_note": "Dalla tua nota:",
+    "current": "come aggiunto",
+    "looks_right": "Va bene così",
+    "n_sets": "{n, plural, one {# serie} other {# serie}}"
+  },
+  "equipment_labels": {
+    "barbell": "Bilanciere",
+    "bodyweight": "Corpo libero",
+    "dumbbell": "Manubri",
+    "cable": "Cavi",
+    "machine": "Macchina",
+    "other": "Altro",
+    "kettlebell": "Kettlebell",
+    "ez_bar": "Bilanciere EZ",
+    "smith": "Multipower",
+    "band": "Elastico",
+    "short_bar": "Bilanciere corto"
+  },
   "note_tab": {
     "leave_out": "Lascia fuori",
     "n_blocks": "{n, plural, one {# blocco} other {# blocchi}}",

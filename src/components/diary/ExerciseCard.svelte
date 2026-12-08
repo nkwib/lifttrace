@@ -449,6 +449,12 @@
           {:else if !notReps}<span class="material-symbols-rounded" aria-hidden="true">straighten</span>{/if}
           {#if notReps}<span class="material-symbols-rounded" aria-hidden="true">{SET_TYPE_ICON[setType]}</span>{$_(`exercise_card.set_type_${setType}`)}{/if}
         </button>
+        <!-- Added from a note with a question still open: tap to check what was read. -->
+        {#if exercise.review?.asks?.length}
+          <button class="review-chip tap" on:click|stopPropagation={() => dispatch('review')} aria-label={$_('note_review.chip_label')}>
+            <span class="material-symbols-rounded" aria-hidden="true">help</span>{$_('note_review.chip')}
+          </button>
+        {/if}
       </div>
       <div class="ex-meta-row">
         <span class="ex-meta">{completedCount}/{workingSets.length} sets{#if bestLabel}{' · '}{bestLabel}{/if}</span>

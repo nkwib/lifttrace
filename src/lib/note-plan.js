@@ -10,7 +10,11 @@
  *
  * Name resolution: fold, user aliases, library names (and aliases when the
  * API sends them), then token candidates. Nothing is guessed silently: an
- * unclear name or reading stays "amber" until the user picks one.
+ * unclear name or reading stays "amber" until the user picks one, and one
+ * that is added while still amber goes in as suggested (the first
+ * candidate, the suggested reading) with a `review` on the entry, which the
+ * diary shows as a "Check" chip that asks the same question again. Only an
+ * unknown name ("red") holds its block back.
  *
  * Stored shape (docs/notation.md "Plan to entries"):
  *  - sets are `completed: false`; raw targets stay in `target_reps` ("~10",
@@ -280,7 +284,7 @@ export function buildPlan(text, ctx) {
       };
       if (item.continuation && parent) {
         m.parentKey = parent.key;
-        m.res = parent.res; m.pick = parent.pick; m.nameText = parent.nameText;
+        m.res = parent.res; m.pick = parent.pick; m.guess = parent.guess; m.nameText = parent.nameText;
         const isHold = seg.kind === 'hold' || (seg.seconds != null && seg.load == null && seg.reps == null);
         const parentEquip = parent.hints.equipment;
         const change = m.tails.includes('bilateral') || (m.hints.equipment && m.hints.equipment !== parentEquip);
@@ -290,6 +294,8 @@ export function buildPlan(text, ctx) {
         m.res = m.nameText ? resolveName(m.nameText, library, aliases) : { status: 'red', candidates: [], variant: [] };
         if (choices[nk]) m.pick = library.byId.get(String(choices[nk])) || null;
         else if (m.res.status === 'green') m.pick = m.res.row;
+        // What an amber name is added as when nobody picks: the best candidate, checked later in the diary.
+        m.guess = !m.pick && m.res.status === 'amber' ? m.res.candidates[0] || null : null;
         parent = m;
       }
       members.push(m);
@@ -301,11 +307,12 @@ export function buildPlan(text, ctx) {
   for (const b of blocks) for (const m of b.members) {
     if (m.parentKey) {
       const p = b.members.find(x => x.key === m.parentKey);
-      m.pick = p?.pick || null; m.status = p?.status === 'skip' ? 'skip' : memberStatus(m);
+      m.pick = p?.pick || null; m.guess = p?.guess || null; m.status = p?.status === 'skip' ? 'skip' : memberStatus(m);
     }
   }
   const pending = blocks.flatMap(b => b.members).filter(m => m.status === 'amber' || m.status === 'red');
-  return { title, blocks, dialectAsks: [...dialectAsks.values()], pending, unparsed };
+  // text and ctx let planToEntries read the other answers to an open question (the diary's Check chip).
+  return { title, blocks, dialectAsks: [...dialectAsks.values()], pending, unparsed, text, ctx };
 }
 
 export function memberStatus(m) {
@@ -315,11 +322,24 @@ export function memberStatus(m) {
   return 'green';
 }
 
-/** True when a block can be added: no member is amber or red (skipped ones are left out). */
+/** True when a block is fully read: no member is amber or red (skipped ones are left out). */
 export function blockReady(block) {
   const live = block.members.filter(m => m.status !== 'skip');
   return live.length > 0 && live.every(m => m.status === 'green');
 }
+
+/**
+ * True when a block can be added. Ambers do not hold it back (they go in as
+ * suggested and are checked in the diary); an unknown name does, until it is
+ * picked, created or left out.
+ */
+export function blockAddable(block) {
+  const live = block.members.filter(m => m.status !== 'skip');
+  return live.length > 0 && live.every(m => m.pick || m.guess);
+}
+
+/** The members of a block whose name is unknown (red): they must be resolved or left out before Add. */
+export const blockUnknown = (block) => block.members.filter(m => m.role === 'main' && m.status === 'red');
 
 // ---- plan to entries -----------------------------------------------------------------------------------
 
@@ -403,20 +423,27 @@ function setTypeOf(m, row) {
 }
 
 /**
- * Plan -> workout entries, for the blocks given (all by default).
- * @param opts { unit: 'kg'|'lbs', blockIndexes?: number[] }
+ * Plan -> workout entries, for the blocks given (all by default). An entry
+ * added with an open question carries `review` (see reviewOf).
+ * @param opts { unit: 'kg'|'lbs', blockIndexes?: number[], review?: false }
  */
 export function planToEntries(plan, opts = {}) {
+  return entriesOf(plan, opts).out;
+}
+
+function entriesOf(plan, opts) {
   const unit = opts.unit === 'lbs' ? 'lbs' : 'kg';
   const out = [];
+  const keys = new Map();
   const blocks = opts.blockIndexes ? plan.blocks.filter(b => opts.blockIndexes.includes(b.index)) : plan.blocks;
   for (const block of blocks) {
     const n = blockSets(block);
     const entries = [];
     const byKey = new Map();
     for (const m of block.members) {
-      if (m.skip || !m.pick) continue;
-      const row = m.pick, seg = m.seg;
+      const row = m.pick || m.guess;
+      if (m.skip || !row) continue;
+      const seg = m.seg;
       if (m.role === 'main') {
         const loadType = !m.tails.includes('bilateral')
           && (m.perSide || m.tails.includes('unilateral') || row.load_type === 'unilateral') ? 'unilateral' : 'bilateral';
@@ -465,12 +492,70 @@ export function planToEntries(plan, opts = {}) {
       : [entries];
     for (const g of groups) {
       if (g.length < 2) continue;
-      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const id = newGroupId();
       g.forEach((e, i) => { e.superset_id = id; e.superset_size = g.length; e.superset_position = i; });
     }
+    if (opts.review !== false && plan.ctx) {
+      for (const m of block.members) {
+        const e = byKey.get(m.key);
+        const review = e && reviewOf(plan, block, m, e, entries, unit);
+        if (review) e.review = review;
+      }
+    }
+    for (const [k, e] of byKey) keys.set(k, e);
     out.push(...entries);
   }
-  return out;
+  return { out, byKey: keys };
+}
+
+const newGroupId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// What a reading turns an entry into: its sets and targets, and the sets of the rows linked to it.
+function shapeOf(entry, all) {
+  return {
+    sets: entry.sets, target_sets: entry.target_sets, target_reps: entry.target_reps, target_weight: entry.target_weight,
+    ...(entry.target_duration != null ? { target_duration: entry.target_duration } : {}),
+    linked: all.filter(x => x.linked_to === entry.uuid).map(x => x.sets),
+  };
+}
+
+/**
+ * The questions still open on a member that is being added anyway, with every
+ * answer worked out, so the diary can ask again and apply the answer without
+ * the parser: `{ text, asks: [ask] }`, or null when nothing is open.
+ *   name      { kind, text, chosen: exerciseId, options: [{ id, name }] }
+ *   grouping  { kind, text, chosen, options: [{ id, label }], block: [uuid] }
+ *   other     { kind, text, numbers, chosen, options: [{ id, label, ...shapeOf }] }
+ */
+function reviewOf(plan, block, m, e, entries, unit) {
+  if (m.role !== 'main') return null;
+  const asks = [];
+  if (!m.pick && m.guess) {
+    asks.push({ kind: 'name', text: m.nameText, chosen: m.guess.id,
+      options: m.res.candidates.slice(0, 5).map(r => ({ id: r.id, name: r.name })) });
+  }
+  for (const a of m.ambs) {
+    if (a.state !== 'pending') continue;
+    const ask = { kind: a.amb.kind, text: a.amb.text, numbers: ambNumbers(a.amb, plan.text), chosen: a.reading };
+    if (a.amb.kind === 'grouping') {
+      // Asked once per block, on its first exercise, and only where the answer can still regroup the block
+      // (a pasted note the parser already split by the suggested reading has one exercise per block).
+      const mains = block.members.filter(x => x.role === 'main' && !x.skip && (x.pick || x.guess));
+      if (mains.length < 2 || mains[0] !== m) continue;
+      ask.options = a.amb.readings.map(r => ({ id: r.id, label: r.label }));
+      ask.block = entries.map(x => x.uuid);
+    } else {
+      ask.options = a.amb.readings.map(r => {
+        if (r.id === a.reading) return { id: r.id, label: r.label, ...shapeOf(e, entries) };
+        const alt = buildPlan(plan.text, { ...plan.ctx, choices: { ...plan.ctx.choices, [a.key]: r.id } });
+        const { out, byKey } = entriesOf(alt, { unit, blockIndexes: [block.index], review: false });
+        const ae = byKey.get(m.key);
+        return ae ? { id: r.id, label: r.label, ...shapeOf(ae, out) } : { id: r.id, label: r.label };
+      });
+    }
+    asks.push(ask);
+  }
+  return asks.length ? { text: m.item.raw, asks } : null;
 }
 
 /** A short plan summary for a member: "4 × 6 @ 50 kg", "4 × 0:10", "1 km". */

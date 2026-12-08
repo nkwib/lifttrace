@@ -9,7 +9,7 @@
   import { _ } from 'svelte-i18n';
   import { isNative, getServerUrl } from '../lib/platform.js';
   import { currentDate, todayLog, loadWorkout, loadWorkoutSessions, saveWorkout, saveMadeTheFinish, completedSetsToday, activeProgram, loadActiveProgram, todayPrescription, todaySessions, currentSessionId, switchSession, startNewSession, deleteSession } from '../stores/workout.js';
-  import { weightUnit, screenKeepAwake, pageBanners, bannerStyle, restTimerEnabled, restAutoStart, restDuration, autoFillLastWeights, showCompletionSummary, exerciseReorderMethod, autoCollapseCompleted, autoNameWorkouts, bodyStatsVisible, confirmExerciseRemoval, autoGenerateWarmups, exerciseLoadTypes, exerciseSetTypes, exerciseDistanceUnits, caloriesBurnedEnabled, currentWeightKg, heightCm, ntFederationEnabled, cardioEnabled } from '../stores/settings.js';
+  import { weightUnit, screenKeepAwake, pageBanners, bannerStyle, restTimerEnabled, restAutoStart, restDuration, autoFillLastWeights, showCompletionSummary, exerciseReorderMethod, autoCollapseCompleted, autoNameWorkouts, bodyStatsVisible, confirmExerciseRemoval, autoGenerateWarmups, exerciseLoadTypes, exerciseSetTypes, exerciseDistanceUnits, exerciseAliases, caloriesBurnedEnabled, currentWeightKg, heightCm, ntFederationEnabled, cardioEnabled } from '../stores/settings.js';
   import { get } from 'svelte/store';
   import { shouldHoldScreen } from '../lib/wake-policy.js';
   import { screenOn, wantScreenOn, enableWakeLock, disableWakeLock, toggleWakeLock } from '../stores/wakeLock.js';
@@ -44,6 +44,9 @@
   import SetVideoPlayer from '../components/diary/SetVideoPlayer.svelte';
   import { offlineState } from '../lib/offline-api.js';
   import SupersetCard from '../components/diary/SupersetCard.svelte';
+  import ReviewSheet from '../components/diary/ReviewSheet.svelte';
+  import { answerReview, keepReview, dismissReview } from '../lib/note-review.js';
+  import { withAlias } from '../lib/note-plan.js';
   import WorkoutTimer from '../components/diary/WorkoutTimer.svelte';
   import CardioCard from '../components/diary/CardioCard.svelte';
   import BodyStatsWidget from '../components/diary/BodyStatsWidget.svelte';
@@ -1614,8 +1617,12 @@
       const idx = replacingIdx;
       replacingIdx = null;
       const updated = [...exercises];
+      // A replaced exercise answers the note's "which exercise?" question, if it was still open.
+      const { review, ...prev } = updated[idx];
+      const asks = (review?.asks || []).filter(a => a.kind !== 'name');
       updated[idx] = {
-        ...updated[idx],
+        ...prev,
+        ...(asks.length ? { review: { ...review, asks } } : {}),
         exercise_id: ex.id,
         exercise_name: ex.name,
       };
@@ -1714,6 +1721,26 @@
   async function addPlanned(entries) {
     if (!entries?.length) return;
     await saveWorkout($currentDate, { ...($todayLog || {}), exercises: [...exercises, ...entries] });
+  }
+
+  // The "Check" chip: an entry added from a note with a guess in it (note-review.js).
+  let reviewUuid = null;
+  $: reviewEntry = reviewUuid ? exercises.find(e => e.uuid === reviewUuid && e.review?.asks?.length) || null : null;
+  function openReview(idx) { reviewUuid = exercises[idx]?.uuid || null; }
+  async function answerCheck({ askIndex, optionId, keep }) {
+    const entry = reviewEntry;
+    const ask = entry?.review?.asks?.[askIndex];
+    if (!ask) return;
+    // Naming the exercise, even confirming the guess, is remembered for the next note.
+    if (ask.kind === 'name') exerciseAliases.update(a => withAlias(a, optionId, ask.text));
+    const next = keep ? keepReview(exercises, entry.uuid, askIndex) : answerReview(exercises, entry.uuid, askIndex, optionId);
+    await saveWorkout($currentDate, { ...($todayLog || {}), exercises: next });
+  }
+  async function dismissCheck() {
+    if (!reviewEntry) return;
+    const uuid = reviewEntry.uuid;
+    reviewUuid = null;
+    await saveWorkout($currentDate, { ...($todayLog || {}), exercises: dismissReview(exercises, uuid) });
   }
 
   function openSupersetPicker(supersetId) {
@@ -3123,6 +3150,7 @@
               on:openMedia={e => openClip(e.detail)}
               on:menu={e => openExMenu(e.detail.idx)}
               on:info={e => openInfoSheet(e.detail.idx)}
+              on:review={e => openReview(e.detail.idx)}
               on:moveWithinSuperset={e => moveWithinSuperset(e.detail)}
             />
           {:else}
@@ -3145,6 +3173,7 @@
               on:openMedia={e => openClip(e.detail)}
               on:menu={() => openExMenu(group.startIdx)}
               on:info={() => openInfoSheet(group.startIdx)}
+              on:review={() => openReview(group.startIdx)}
             />
           {/if}
           <!-- Per-exercise coach feedback for single-exercise groups.
@@ -3706,6 +3735,9 @@
     on:select={handleExAction}
     on:cancel={() => exActionsOpen = false}
   />
+
+  <ReviewSheet entry={reviewEntry} unit={$weightUnit} on:close={() => reviewUuid = null}
+    on:answer={e => answerCheck(e.detail)} on:dismiss={dismissCheck} />
 
   <!-- Join existing superset picker -->
   <Sheet bind:open={joinPickerOpen} title="Add to Superset">

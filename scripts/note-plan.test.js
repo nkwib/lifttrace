@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pickerLibrary } from '../src/lib/picker-library.js';
-import { buildPlan, planToEntries, resolveName, withAlias, blockReady, fold } from '../src/lib/note-plan.js';
+import { buildPlan, planToEntries, resolveName, withAlias, blockReady, blockAddable, blockUnknown, fold } from '../src/lib/note-plan.js';
+import { answerReview, dismissReview } from '../src/lib/note-review.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpus = JSON.parse(fs.readFileSync(path.join(here, 'fixtures/workout-notation/corpus.json'), 'utf8'));
@@ -97,6 +98,81 @@ test('an ambiguous 15x8 is amber until chosen, and the choice changes the plan',
   const e = planToEntries(plan, { unit: 'kg' })[0];
   assert.equal(e.sets[0].weight, 15);
   assert.equal(e.sets[0].reps, 8);
+});
+
+test('an open reading does not hold the Add back: it goes in as suggested, with the question kept for the diary', () => {
+  const plan = line('Leg press 15x8');
+  const block = plan.blocks[0];
+  assert.equal(blockReady(block), false, 'still amber');
+  assert.equal(blockAddable(block), true, 'but it can be added');
+  const [e] = planToEntries(plan, { unit: 'kg' });
+  assert.deepEqual([e.sets[0].weight, e.sets[0].reps], [15, 8], 'the suggested reading: 15 kg x 8');
+  const [ask] = e.review.asks;
+  assert.equal(e.review.text, 'Leg press 15x8');
+  assert.equal(ask.kind, 'sets_or_weight');
+  assert.equal(ask.chosen, 'weight_x_reps');
+  assert.deepEqual(ask.numbers, ['15', '8']);
+  const reps = ask.options.find(o => o.id === 'reps_x_weight');
+  assert.deepEqual([reps.sets[0].reps, reps.sets[0].weight], [15, 8]);
+  // Answered in the sheet, nothing is left to check.
+  const chosen = line('Leg press 15x8', { choices: { [block.members[0].ambs[0].key]: 'weight_x_reps' } });
+  assert.equal(planToEntries(chosen, { unit: 'kg' })[0].review, undefined);
+});
+
+test('an amber name goes in as its best candidate; an unknown one holds its block until picked or left out', () => {
+  const plan = line('Lex ext 3x8 25kg');
+  assert.equal(blockAddable(plan.blocks[0]), true);
+  const [e] = planToEntries(plan, { unit: 'kg' });
+  assert.equal(e.exercise_id, 2);
+  assert.equal(e.review.asks[0].kind, 'name');
+  assert.equal(e.review.asks[0].chosen, 2);
+  assert.equal(e.review.asks[0].options[0].name, 'Leg extension');
+  const red = paste('Squat 3x5 100\nxyzzy 3x8 50');
+  assert.equal(blockAddable(red.blocks[0]), true, 'a block of its own is not held up by another');
+  const block = red.blocks[1];
+  assert.equal(blockAddable(block), false);
+  assert.deepEqual(blockUnknown(block).map(m => m.nameText), ['xyzzy']);
+  const key = block.members.find(m => m.nameText === 'xyzzy').key;
+  const left = paste('Squat 3x5 100\nxyzzy 3x8 50', { choices: { ['skip:' + key]: true } });
+  assert.equal(blockAddable(left.blocks[1]), false, 'nothing left in it to add');
+  assert.deepEqual(planToEntries(left, { unit: 'kg' }).map(e => e.exercise_name), ['Squat']);
+});
+
+test('Check in the diary: another reading re-plans the sets, a name renames the row and its linked rows', () => {
+  const [e] = planToEntries(line('Leg press 15x8'), { unit: 'kg' });
+  e.sets[0] = { ...e.sets[0], completed: true };
+  let day = [{ uuid: 'other', exercise_name: 'Squat', sets: [] }, e];
+  day = answerReview(day, e.uuid, 0, 'sets_x_reps');
+  const after = day[1];
+  assert.equal(after.review, undefined, 'answered: nothing left to check');
+  assert.equal(after.sets.length, 15, '15 sets of 8');
+  assert.deepEqual([after.sets[0].weight, after.sets[0].completed], [15, true], 'a set already lifted stays as it was');
+  assert.deepEqual([after.sets[1].reps, after.sets[1].completed], [8, false]);
+  assert.equal(day[0], day[0], 'other entries untouched');
+
+  const held = planToEntries(paste('4 ss (\n 6 pul up\n 5 sec isometria\n)'), { unit: 'kg' });
+  const [chin, hold] = held;
+  assert.deepEqual(chin.review.asks[0].options.map(o => o.id), [3, 16]);
+  assert.equal(chin.exercise_id, 3, 'the best candidate');
+  const renamed = answerReview(held, chin.uuid, 0, 16);
+  assert.deepEqual(renamed.map(x => [x.exercise_id, x.exercise_name]), [[16, 'Wide pull up'], [16, 'Wide pull up']]);
+  assert.equal(renamed[1].linked_to, chin.uuid);
+  assert.equal(hold.link_kind, 'hold');
+  assert.equal(dismissReview(held, chin.uuid)[0].review, undefined, 'looks right: the chip goes');
+});
+
+test('Check in the diary: the grouping question regroups the line it came from', () => {
+  const entries = planToEntries(line('Squat 3x5 100, Leg press 3x8 130'), { unit: 'kg' });
+  const asks = entries.map(e => e.review?.asks || []);
+  assert.deepEqual(asks.map(a => a.length), [1, 0], 'asked once, on the first exercise');
+  const [ask] = asks[0];
+  assert.equal(ask.kind, 'grouping');
+  assert.equal(ask.chosen, 'separate');
+  assert.equal(entries[0].superset_id, undefined);
+  const joined = answerReview(entries, entries[0].uuid, 0, 'superset');
+  assert.ok(joined[0].superset_id);
+  assert.equal(joined[0].superset_id, joined[1].superset_id);
+  assert.deepEqual(joined.map(e => [e.superset_size, e.superset_position]), [[2, 0], [2, 1]]);
 });
 
 test('dialect: asap is asked once; a learned answer silences it', () => {

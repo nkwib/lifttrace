@@ -1,4 +1,26 @@
 {
+  "note_review": {
+    "chip": "Check",
+    "chip_label": "Check what was read from your note",
+    "title": "Check what was read",
+    "from_note": "From your note:",
+    "current": "as added",
+    "looks_right": "Looks right",
+    "n_sets": "{n, plural, one {# set} other {# sets}}"
+  },
+  "equipment_labels": {
+    "barbell": "Barbell",
+    "bodyweight": "Bodyweight",
+    "dumbbell": "Dumbbell",
+    "cable": "Cable",
+    "machine": "Machine",
+    "other": "Other",
+    "kettlebell": "Kettlebell",
+    "ez_bar": "EZ bar",
+    "smith": "Smith machine",
+    "band": "Band",
+    "short_bar": "Short bar"
+  },
   "workout_mode_bar": {
     "resume_timer": "Resume timer",
     "pause_timer": "Pause timer",

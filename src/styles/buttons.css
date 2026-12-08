@@ -112,3 +112,15 @@
     transform: translate(calc(-50% + var(--tap-dx, 0px)), calc(-50% + var(--tap-dy, 0px)));
   }
 }
+
+/* "Check" on a diary entry added from a note with a question still open
+   (note-review.js): amber, beside the load chip, so it reads as a guess to
+   confirm rather than an error. */
+.review-chip {
+  display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;
+  padding: 2px 8px; border-radius: var(--radius-full); cursor: pointer;
+  font-family: inherit; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--warning-text); background: color-mix(in srgb, var(--warning) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warning) 50%, transparent);
+}
+.review-chip .material-symbols-rounded { font-size: 13px; }
