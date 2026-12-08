@@ -108,7 +108,8 @@ to `loadRaw` of the item's segments when they have no load, and `hints.equipment
 - Rest-pause: `rest pause 12+5+3` or `12+5+3 rest pause`, a list of mini-sets.
 - Drop sets: `drop set 50/40/30`, a list of loads.
 - `285x1+ (got 6)`: AMRAP-plus with the result.
-- `top set`, `backoff`, `warm up`, `cool down` go to `segment.tags`.
+- `top set`, `backoff`, `warm up`, `cool down`, `BBB` / `Boring But Big` go to `segment.tags`.
+  A `BBB 5x10 135` line has no name, so it is a `continuation` item (own block) of the lift above, tagged `bbb`.
 - `5/3/1 week 3` is a program name (note `program`), not a rep list.
 
 ### Layout

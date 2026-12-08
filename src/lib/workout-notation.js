@@ -69,6 +69,7 @@ const TAG_PHRASES = [
   [['top', 'set'], 'top_set'], [['back', 'off'], 'backoff'], [['backoff'], 'backoff'],
   [['warm', 'up'], 'warmup'], [['warmup'], 'warmup'], [['riscaldamento'], 'warmup'],
   [['cool', 'down'], 'cooldown'], [['cooldown'], 'cooldown'], [['defaticamento'], 'cooldown'],
+  [['bbb'], 'bbb'], [['boring', 'but', 'big'], 'bbb'],
   [['doppia'], 'doppia'],
 ];
 const AMRAP_PHRASES = [
@@ -960,7 +961,7 @@ function interpret(chunk, env) {
   };
 
   const main = f;
-  main.tags.push(...tags.filter(t => ['warmup', 'cooldown', 'drop_set', 'top_set', 'backoff'].includes(t)));
+  main.tags.push(...tags.filter(t => ['warmup', 'cooldown', 'drop_set', 'top_set', 'backoff', 'bbb'].includes(t)));
   if (perSet && !restPause) {
     main.perSet = perSet;
     if (perSet.some(e => e.amrap)) main.amrap = false;
@@ -1132,7 +1133,9 @@ function finishLine(src, s, e, info, opts) {
   return { ...info, s, e, chunks, els };
 }
 
+// a BBB line is its own continuation item, never another set line of the lift above
 const isSetLine = (d) => d.chunks.length === 1 && !hasName(d.chunks[0].els)
+  && !d.chunks[0].els.some(el => el.k === 'tag' && el.tag === 'bbb')
   && d.chunks[0].els.some(el => el.k === 'tag' || isValue(el) || el.k === 'lst' || el.k === 'rpl');
 const isHeaderLike = (d) => d.chunks.length === 1 && hasName(d.chunks[0].els)
   && !d.chunks[0].els.some(el => isValue(el) || el.k === 'lst' || el.k === 'a' || el.k === 'P' || el.k === 'S' || el.k === 'I' || el.k === 'nS' || el.k === 'nR' || el.k === 'rpl' || el.k === 'x');

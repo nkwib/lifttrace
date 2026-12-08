@@ -443,6 +443,25 @@ test('bare @N after sets x reps is RPE (5 to 10); anything less certain stays a 
   assert.equal(item('Bench 3x12 @14').segments[0].load, 14);
 });
 
+test('BBB after a main lift is a continuation item tagged bbb, kept out of the lift above', () => {
+  for (const line of ['BBB 5x10 135', 'Boring But Big 5x10 135', 'bbb 5x10 135']) {
+    const s = parseNotation(`Squat 5x5 140\n${line}\nRow 3x10 60`);
+    assert.equal(s.blocks.length, 3, line);
+    const b = s.blocks[1].items[0];
+    assert.equal(b.name, null);
+    assert.equal(b.continuation, true);
+    assert.deepEqual([b.segments[0].sets, b.segments[0].reps, b.segments[0].load], [5, 10, 135]);
+    assert.ok(b.segments[0].tags.includes('bbb'));
+    assert.equal(s.blocks[0].items[0].segments.length, 1);
+    assert.equal(s.blocks[2].items[0].name.text, 'Row');
+  }
+  // after a header and its set lines, BBB still starts its own item
+  const h = parseNotation('Squat\ntop set 150x3\nBBB 5x10 135');
+  assert.equal(h.blocks.length, 2);
+  assert.equal(h.blocks[1].items[0].continuation, true);
+  assert.equal(parseNotation('Squat 5x5 140\nBBB 5x10 135').blocks.every(b => b.items.every(i => i.ambiguities.length === 0)), true);
+});
+
 test('per-set lists: 60x10 80x8 100x6 and 100x5 @7, 105x4 @8', () => {
   const s = seg('Bench 60x10 80x8 100x6');
   assert.deepEqual(s.perSet.map(e => [e.reps, e.load]), [[10, 60], [8, 80], [6, 100]]);
@@ -875,7 +894,7 @@ test('corpus: full corpus, set-level F1 >= 0.85 with grouping and rounds', (t) =
   const results = scoreAll(() => true);
   const s = summarize(results);
   t.diagnostic(`all (${s.cases} cases): ${fmt(s)}`);
-  assert.equal(results.length, 57);
+  assert.equal(results.length, 58);
   assert.ok(s.f1 >= 0.85, `corpus F1 ${s.f1}`);
   assert.ok(s.precision >= 0.9, `corpus precision ${s.precision}`);
   assert.ok(s.groupingExact >= 0.9, `grouping exact ${s.groupingExact}`);
