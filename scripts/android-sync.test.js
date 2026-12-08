@@ -1085,6 +1085,8 @@ test('canonical catalog pull round-trips every column and searches native aliase
     db.exec(`
       INSERT INTO exercises(id,name,source,is_global,external_id,license,license_author,license_url)
         VALUES(14,'Press','wger',1,98,'CC0','Writer','lic');
+      INSERT INTO exercises(id,name,source,is_global,external_id,img_url,gif_url,category)
+        VALUES(15,'press','free-db',1,'Press_1','start.jpg','end.jpg','chest');
       INSERT INTO canonical_exercises VALUES('uuid','press','push','["bench"]','["bar"]','{}','bilateral','reps','yesterday',datetime('now'),NULL);
       INSERT INTO exercise_links VALUES('uuid','wger','98',14,'rev',0.8,'owner',datetime('now'),NULL);
       INSERT INTO exercise_names VALUES('alias',NULL,14,'it','Pànca','panca','alias','global',NULL,'catalog','Writer','CC0','lic','src',datetime('now'),NULL);
@@ -1099,6 +1101,10 @@ test('canonical catalog pull round-trips every column and searches native aliase
     assert.deepEqual(out.tables,expected);
     assert.deepEqual([out.row.canonical_uuid,out.row.names[0].text,out.row.license,out.row.license_url,out.row.license_author],
       ['uuid','Pànca','CC0','lic','Writer']);
+    // The add-exercise sheet's lean list: the phone answers as the server does.
+    const served = await srv.call(srv.tokens.phone,'GET','/api/exercises?view=picker&locale=it');
+    assert.deepEqual(out.picker,served);
+    assert.deepEqual(served.map(r => [r.id,r.ids,r.category,r.img_url]),[[14,[14,15],'chest','sample']]);
   } finally { db.close(); srv.stop(); }
 });
 });

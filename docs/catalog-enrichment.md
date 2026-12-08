@@ -1,6 +1,6 @@
 # Exercise catalog
 
-Workouts retain their source exercise ID. The picker groups rows only when an owner-reviewed link gives them the same canonical UUID. Unlinked exercises remain individually selectable. The API keeps the source name and URL columns and adds the requested locale's names, a display name, searchable aliases, normalized fields and media. Private aliases belong to the requesting account.
+Workouts retain their source exercise ID. The picker shows one row per exercise with sources hidden (owner decision Q6 B): rows sharing a canonical UUID, and rows with the same folded source name until every duplicate is reviewed. A pick logs the first row of the group; every member ID stays addressable for history, favorites and programs. The add-exercise sheet reads `GET /api/exercises?view=picker`: lean rows (ids, name, search names, category, equipment, load and set type, thumbnail URLs) revalidated by ETag, with details loaded from `GET /api/exercises/:id` when opened. The API keeps the source name and URL columns and adds the requested locale's names, a display name, searchable aliases, normalized fields and media. Private aliases belong to the requesting account.
 
 ## Reviewed imports
 

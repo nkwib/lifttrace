@@ -27,7 +27,7 @@
   let flashes = new Map();
 
   onMount(() => {
-    LtApi.getExercises({locale:$locale}).then(rows => exercises = rows).finally(() => loading = false).catch(() => {});
+    LtApi.getExercises({view:'picker',locale:$locale}).then(rows => exercises = rows).finally(() => loading = false).catch(() => {});
     LtApi.getRecentWorkouts().then(rows => workouts = rows).catch(() => {});
     if (templateId) LtApi.getTemplate(templateId).then(t => templateEntries = t.exercises || []).catch(() => {});
     return () => flashes.forEach(clearTimeout);
@@ -50,12 +50,17 @@
     flashes = flashes;
     dispatch('select', ex);
   }
+  // List rows are lean: the details (instructions, muscles, media credits)
+  // load when asked for, shown under the name the list shows.
+  let detailOf = 0;
   async function details(ex) {
+    const ask = ++detailOf;
     selected = ex;
+    LtApi.getExercise(ex.id).then(full => { if (ask === detailOf && full) selected = { ...full, name: ex.name, ids: ex.ids }; }).catch(() => {});
     if (!$wideContent) { detailsOpen = true; return; }
     history = [];
     const rows = await LtApi.getWorkoutHistory(ex.id).catch(() => []);
-    if (selected === ex) history = rows;
+    if (ask === detailOf) history = rows;
   }
   function saved(event) {
     exercises = [...exercises, event.detail];

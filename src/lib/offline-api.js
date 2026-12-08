@@ -195,12 +195,25 @@ let _changedSomething = false;
 // Keeps two refusals in the same millisecond from landing on one another.
 let _refusedSeq = 0;
 
-const _remember = async (key, body) => {
+const _remember = async (key, body, tag = null) => {
   await _tx('answers', 'readwrite', s => s.put({ key, body, at: Date.now() }));
+  if (tag || _unchangedSkipped(key)) await _tx('meta', 'readwrite', s => tag ? s.put(tag, 'etag:' + key) : s.delete('etag:' + key));
   // Not on every write: counting the store each time would cost more than
   // the trimming saves.
   if (++_sinceTrim >= 25) { _sinceTrim = 0; await _trimAnswers(); }
 };
+
+// The exercise library is the largest answer kept, and the add-exercise
+// sheet asks for it on every open: writing the same copy again cost most of
+// the opening time. With the ETag it was kept under, and still kept, it
+// stays as it is (the tag is a hash of the body).
+const _unchangedSkipped = (key) => /\/api\/exercises$/.test(pathOf(key));
+async function _keepAnswer(key, res) {
+  const tag = _unchangedSkipped(key) ? res.headers.get('etag') : null;
+  if (tag && await _tx('meta', 'readonly', s => s.get('etag:' + key)) === tag
+    && await _tx('answers', 'readonly', s => s.count(key))) return;
+  await _remember(key, await res.clone().json(), tag);
+}
 
 /** Drop the least recently kept answers, oldest first. */
 async function _trimAnswers() {
@@ -920,7 +933,7 @@ export async function offlineFetch(url, init, origFetch) {
       const res = await send(url, init);
       _noteClock(res, sentAt);
       if (res.ok && isMirroredGet(url) && !_tooBigToKeep(url)) {
-        try { await _remember(mirrorKey(url), await res.clone().json()); } catch { /* not json */ }
+        try { await _keepAnswer(mirrorKey(url), res); } catch { /* not json */ }
       }
       // A coach who no longer coaches this client (they left, or the
       // coaching ended): the copies of their pages go, so none opens later

@@ -50,6 +50,7 @@ export function fakeIndexedDB() {
     }
     getAll() { return this.req(() => [...this.def.rows.values()].map(clone)); }
     get(key) { return this.req(() => clone(this.def.rows.get(key))); }
+    count(key) { return this.req(() => key === undefined ? this.def.rows.size : Number(this.def.rows.has(key))); }
     add(value) {
       return this.req(() => {
         let key = this.def.keyPath ? value[this.def.keyPath] : undefined;

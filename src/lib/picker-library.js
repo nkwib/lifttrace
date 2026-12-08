@@ -1,32 +1,15 @@
-import { foldText } from './search-text.js';
 import { fmtSetLabel, setKind } from './workout.js';
+import { nameKey, pickerRows } from './catalog/picker.js';
 
-// Folding is the costly part and does nothing to plain ASCII, which most
-// names are: skip it there (the result is the same) to keep 3,000 rows quick.
-const ASCII = /^[\x00-\x7f]*$/;
-export const nameKey = text => {
-  const s = String(text ?? '');
-  return (ASCII.test(s) ? s.toLowerCase() : foldText(s)).trim().replace(/\s+/g, ' ');
-};
+export { nameKey };
 
-// Keep all source IDs addressable: history and favorites can point at a
-// different source row from the one displayed in the library.
+// Rows come lean and grouped from GET /api/exercises?view=picker, or full
+// (an exercise made here, an older server): pickerRows takes both.
 export function pickerLibrary(exercises) {
-  const groups = new Map(), byId = new Map();
-  for (const ex of exercises) {
-    const key = ex.canonical_uuid || `exercise:${ex.id}`;
-    let row = groups.get(key);
-    if (!row) {
-      row = { ...ex, name:ex.display_name || ex.name, searchNames: new Set() };
-      groups.set(key, row);
-    }
-    for (const name of [ex.name,ex.display_name, ...(ex.names || []), ...(ex.aliases || [])]) {
-      const text = typeof name === 'string' ? name : name?.text;
-      if (text) row.searchNames.add(nameKey(text));
-    }
-    byId.set(String(ex.id), row);
-  }
-  return { rows: [...groups.values()], byId };
+  const byId = new Map();
+  const rows = pickerRows(exercises).map(row => ({ ...row, searchNames: new Set([row.name, ...row.names].map(nameKey)) }));
+  for (const row of rows) for (const id of row.ids) byId.set(String(id), row);
+  return { rows, byId };
 }
 
 /**

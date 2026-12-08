@@ -98,7 +98,8 @@ const scenarios = {
     }
     const { LtApiNative } = await import('../../src/lib/api-native.js');
     const [row] = await LtApiNative.handle('GET','/api/exercises',null,{locale:'it',search:'panca'});
-    return {tables,row};
+    const picker = await LtApiNative.handle('GET','/api/exercises',null,{view:'picker',locale:'it'});
+    return {tables,row,picker};
   },
   // The trained-day rule's cases (scripts/fixtures/trained-day-cases.mjs,
   // issue #121) through the phone's own statistics, standalone: no server,

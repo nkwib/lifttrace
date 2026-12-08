@@ -23,7 +23,9 @@
   let loading = false;
   let notFound = false;
 
-  $: if (open) loadIfNeeded();
+  // Again when the exercise given changes while open: the picker passes its
+  // list row first, then the full row once loaded.
+  $: if (open) loadIfNeeded(exercise);
 
   async function loadIfNeeded() {
     notFound = false;

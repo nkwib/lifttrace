@@ -1,4 +1,5 @@
 import { mediaQuery, groupMedia, selectMedia } from './catalog/media.js';
+import { pickerRows } from './catalog/picker.js';
 import { normalizationQuery, normalizedRow } from './catalog/normalized.js';
 import { visibleName, groupNames, namedRow, aliasInput, aliasId, insertAlias, deleteAlias } from './catalog/names.js';
 import { wgerMetadata } from './catalog/wger-import.js';
@@ -360,7 +361,9 @@ const Exercises = {
     if (params.equipment) result = result.filter(r => r.equipment.some(e => foldText(e).includes(foldText(params.equipment))));
     const offIndex = Number(params.offset || 0), limit = Number(params.limit || 0);
     if (![offIndex,limit].every(n => Number.isInteger(n) && n >= 0)) throw new Error('Invalid exercise limit or offset');
-    return result.slice(offIndex,limit ? offIndex+limit : undefined);
+    result = result.slice(offIndex,limit ? offIndex+limit : undefined);
+    // The same lean, grouped rows the server gives the add-exercise sheet.
+    return params.view === 'picker' ? pickerRows(result) : result;
   },
   async get(id, locale) {
     // Intentionally does NOT filter deleted_at (mirrors server behavior,

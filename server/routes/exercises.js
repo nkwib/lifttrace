@@ -13,6 +13,7 @@ import { syncOf } from '../lib/sync-fields.js';
 import { resolveUploadSubdirPath, unlinkMediaFile } from '../lib/upload-paths.js';
 
 import { randomUUID } from 'node:crypto';
+import { pickerRows } from '../../src/lib/catalog/picker.js';
 import { aliasMatch, aliasInput, aliasId, insertAlias, deleteAlias } from '../../src/lib/catalog/names.js';
 
 const router = Router();
@@ -86,7 +87,13 @@ router.get('/', wrap((req, res) => {
     secondary_muscles: JSON.parse(r.secondary_muscles || '[]'),
     equipment:         JSON.parse(r.equipment || '[]'),
   }));
-  res.json(catalogRows(exercises, userId, req.query.locale || req.headers['accept-language']));
+  const listed = catalogRows(exercises, userId, req.query.locale || req.headers['accept-language']);
+  if (req.query.view !== 'picker') return res.json(listed);
+  // The add-exercise sheet's list: one lean row per exercise, revalidated
+  // with the ETag Express derives from the body, so an unchanged library is
+  // a 304 rather than the whole catalog again.
+  res.set('Cache-Control', 'private, no-cache');
+  res.json(pickerRows(listed));
 }));
 
 // GET /api/exercises/usage — per-exercise usage stats for the current user.
