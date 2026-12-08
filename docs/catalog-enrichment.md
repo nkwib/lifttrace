@@ -4,7 +4,7 @@ Workouts retain their source exercise ID. The picker groups rows only when an ow
 
 ## Reviewed imports
 
-To preview decisions, run the following command against a catalog database. The script opens the input read-only, applies the review to a temporary SQLite backup, reports approved row/field counts and merge groups, then replays it to check idempotency.
+To preview decisions, run the following command against a catalog database. The script opens the input read-only, applies the review to a temporary SQLite backup, reports approved row/field counts per pack, merge groups and what reached the canonical layer, then replays it to check idempotency. Repeat `--packs`, `--decisions` and `--review-page` once per pack, in order (the v1 pack, then a delta pack holding what v1 left undecided). Each pack is checked against its own decisions and review page; one mismatch applies nothing.
 
 ```sh
 node server/scripts/enrichment-dry-run.js --db catalog.db --packs enrich/packs \
@@ -12,7 +12,7 @@ node server/scripts/enrichment-dry-run.js --db catalog.db --packs enrich/packs \
   --review-page enrich/review/owner-review.html
 ```
 
-For opt-in application at startup and after catalog imports, point `EXERCISE_ENRICHMENT_DIR` at a directory containing the source JSONL files, `canonical-proposals.jsonl`, the matching `owner-review.html` and an exported `owner-decisions.json`. The review page supplies the independent pack ID and reviewed proposals. Only explicit owner decisions authorize changes. The audit rows retain the input hash, taxonomy, candidate, attribution and decision. The canonical layer retains the full laterality and measurement values. Legacy workout fields expose only modes the client understands.
+For opt-in application at startup and after catalog imports, point `EXERCISE_ENRICHMENT_DIR` at one directory per pack, in order and separated by `:` (`;` on Windows). Each directory contains the source JSONL files, `canonical-proposals.jsonl`, the matching `owner-review.html` and an exported `owner-decisions.json`; a directory without decisions yet is skipped. The review page supplies the independent pack ID and reviewed proposals. Only explicit owner decisions authorize changes. The audit rows retain the input hash, taxonomy, candidate, attribution and decision. The canonical layer retains the full laterality and measurement values. Legacy workout fields expose only modes the client understands.
 
 ## Media
 

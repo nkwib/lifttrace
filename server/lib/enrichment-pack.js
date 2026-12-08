@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import db from '../db.js';
 import { foldText } from './search-text.js';
@@ -212,7 +212,20 @@ export function applyPackFiles(directory, decisionsFile, reviewPage) {
     packId:manifest.meta.pack_id,proposals,decisions,ossLinks:jsonl('exercisedb-oss-links.jsonl')});
 }
 
-export function applyConfiguredPack(directory = process.env.EXERCISE_ENRICHMENT_DIR) {
-  if (!directory || !existsSync(join(directory,'owner-decisions.json'))) return;
-  applyPackFiles(directory,join(directory,'owner-decisions.json'),join(directory,'owner-review.html'));
+// Packs build on each other (a v2 delta pack holds only what v1 left
+// undecided), so they apply in the order given, each against its own
+// decisions and review page. One pair that does not match its pack applies
+// nothing at all.
+export const applyPackSeries = db.transaction(pairs => {
+  for (const {packs,decisions,reviewPage} of pairs) applyPackFiles(packs,decisions,reviewPage);
+});
+
+// EXERCISE_ENRICHMENT_DIR: one directory per pack, in order, separated by
+// the platform's path delimiter. Each holds its packs, owner-review.html and
+// the exported owner-decisions.json.
+export function applyConfiguredPack(setting = process.env.EXERCISE_ENRICHMENT_DIR) {
+  // A pack the owner has not reviewed yet decides nothing: it is left out.
+  const directories = String(setting || '').split(delimiter).filter(d => d && existsSync(join(d,'owner-decisions.json')));
+  if (!directories.length) return;
+  applyPackSeries(directories.map(d => ({packs:d,decisions:join(d,'owner-decisions.json'),reviewPage:join(d,'owner-review.html')})));
 }
