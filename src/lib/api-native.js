@@ -1,3 +1,4 @@
+import { mediaQuery, groupMedia, selectMedia } from './catalog/media.js';
 import { normalizationQuery, normalizedRow } from './catalog/normalized.js';
 import { visibleName, groupNames, namedRow, aliasInput, aliasId, insertAlias, deleteAlias } from './catalog/names.js';
 import { wgerMetadata } from './catalog/wger-import.js';
@@ -321,11 +322,13 @@ async function nativeCatalog(rows, locale, search) {
   const names = groupNames(await dbQuery(`SELECT * FROM catalog_names WHERE target_id IN (SELECT value FROM json_each(?))
     AND ${visibleName} ORDER BY id`,[ids,_owner()]));
   const canonical = new Map((await dbQuery(normalizationQuery,[ids])).map(c => [c.exercise_id,c]));
+  const assets = groupMedia(await dbQuery(mediaQuery,[ids,ME]));
   const needle = foldText(search);
   return rows.flatMap(r => {
     const all = names.get(r.id) || [];
     if (needle && !foldText(r.name).includes(needle) && !all.some(n => n.fold.includes(needle))) return [];
-    return [namedRow(normalizedRow(_exerciseFromRow(r),canonical.get(r.id)),all,locale || globalThis.navigator?.language)];
+    return [{...namedRow(normalizedRow(_exerciseFromRow(r),canonical.get(r.id)),all,locale || globalThis.navigator?.language),
+      ...selectMedia(assets.get(r.id))}];
   });
 }
 

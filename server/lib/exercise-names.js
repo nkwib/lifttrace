@@ -1,3 +1,4 @@
+import { mediaQuery, groupMedia, selectMedia } from '../../src/lib/catalog/media.js';
 import { normalizationQuery, normalizedRow } from '../../src/lib/catalog/normalized.js';
 /**
  * Exercises saved by name only (the starter programs', #171) read as the
@@ -77,5 +78,7 @@ export function catalogRows(rows, userId, locale) {
   const names = groupNames(db.prepare(`SELECT * FROM catalog_names WHERE target_id IN (SELECT value FROM json_each(?))
     AND ${visibleName} ORDER BY id`).all(ids,userId));
   const canonical = new Map(db.prepare(normalizationQuery).all(ids).map(c => [c.exercise_id,c]));
-  return rows.map(row => namedRow(normalizedRow(row,canonical.get(row.id)),names.get(row.id) || [],locale));
+  const assets = groupMedia(db.prepare(mediaQuery).all(ids,userId));
+  return rows.map(row => ({...namedRow(normalizedRow(row,canonical.get(row.id)),names.get(row.id) || [],locale),
+    ...selectMedia(assets.get(row.id))}));
 }

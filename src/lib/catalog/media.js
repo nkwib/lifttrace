@@ -1,0 +1,63 @@
+// Free-db's gif_url is the end JPEG of a pair. It must come from the
+// same source row as the start. Only ExerciseDB OSS supplies an animation.
+const legacyTypes = [
+  ['free-db','start','img_url'], ['free-db','end','gif_url'], ['exercisedb-oss','animation','gif_url'],
+];
+const legacy = legacyTypes.map(([source,kind,column]) => {
+  const id = `'catalog/' || e.id || '/${kind}'`;
+  const oss = source === 'exercisedb-oss';
+  return `SELECT ${id} AS id,e.id AS exercise_id,'${kind}' AS kind,e.${column} AS url,e.source,
+    ${oss ? "'https://oss.exercisedb.dev/'" : "'https://github.com/yuhonas/free-exercise-db'"} AS source_url,
+    NULL AS author,'${oss ? 'unknown' : 'Unlicense'}' AS license,
+    ${oss ? 'NULL' : "'https://unlicense.org/'"} AS license_url,0 AS is_main,m.status,m.checked_at
+    FROM exercises e LEFT JOIN exercise_media m ON m.id=${id} AND m.url=e.${column}
+    WHERE e.is_global=1 AND e.source='${source}' AND e.deleted_at IS NULL AND length(e.${column})>0`;
+});
+
+export const mediaSchema = `CREATE VIEW IF NOT EXISTS catalog_media_assets AS
+  SELECT m.id,m.exercise_id,m.kind,m.url,m.source,m.source_url,m.author,m.license,m.license_url,m.is_main,m.status,m.checked_at
+  FROM exercise_media m JOIN exercises e ON e.id=m.exercise_id
+  WHERE m.source='wger' AND e.source='wger' AND e.is_global=1 AND m.deleted_at IS NULL AND e.deleted_at IS NULL
+  UNION ALL ${legacy.join('\n UNION ALL ')};`;
+
+export const mediaQuery = `WITH requested AS (SELECT value AS id FROM json_each(?)),
+  donors AS (
+    SELECT id AS target_id,id AS exercise_id FROM requested
+    UNION
+    SELECT r.id,other.exercise_id FROM requested r JOIN active_exercise_links own ON own.exercise_id=r.id
+    JOIN active_exercise_links other ON other.canonical_uuid=own.canonical_uuid
+  )
+  SELECT d.target_id,m.* FROM donors d JOIN catalog_media_assets m ON m.exercise_id=d.exercise_id
+  WHERE m.status IS NOT 'dead' AND NOT EXISTS (SELECT 1 FROM user_settings s
+    WHERE s.user_id IS ? AND s.key='catalog_disabled_' || m.source AND s.value='true')
+  ORDER BY m.is_main DESC,m.exercise_id,m.id`;
+
+export function groupMedia(rows) {
+  const groups = new Map();
+  for (const {target_id,...asset} of rows) {
+    if (!groups.has(target_id)) groups.set(target_id,[]);
+    groups.get(target_id).push(asset);
+  }
+  return groups;
+}
+
+export function selectMedia(assets = []) {
+  const first = kind => assets.find(m => m.kind === kind) || null;
+  const ends = new Map(assets.filter(m => m.kind === 'end').map(m => [m.exercise_id,m]));
+  const starts = assets.filter(m => m.kind === 'start');
+  const start = starts.find(m => ends.has(m.exercise_id)) || starts[0] || null;
+  const media = {still:start || first('still'),start,end:ends.get(start?.exercise_id) || null,
+    animation:first('animation'),video:first('video')};
+  const credits = [...new Map(Object.values(media).filter(Boolean).map(m => [m.url,m])).values()];
+  return {media,credits};
+}
+
+// Use the canonical read model for catalogs; custom uploads and older servers
+// still supply the original three URL fields.
+export function displayMedia(exercise) {
+  if (exercise?.media && ['wger','free-db','exercisedb-oss'].includes(exercise.source)) {
+    const {still,end,animation,video} = exercise.media;
+    return {img_url:still?.url, gif_url:end?.url || animation?.url, video_url:video?.url};
+  }
+  return exercise || {};
+}

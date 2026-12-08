@@ -43,9 +43,9 @@ test('the places reported in #141 are covered', () => {
   assert.match(read('routes/Exercises.svelte'), /src=\{resolveAssetUrl\(workingMedia\(\$failedMedia, ex\.gif_url, ex\.img_url\)\)\}/);
   assert.match(read('routes/ExerciseDetail.svelte'), /src=\{resolveAssetUrl\(workingMedia\(\$failedMedia, s\.gif_url, s\.img_url\)\)\}/);
   const info = read('components/exercises/ExerciseInfo.svelte');
-  assert.match(info, /src=\{resolveAssetUrl\(exercise\.gif_url\)\}/);
-  assert.match(info, /src=\{resolveAssetUrl\(exercise\.img_url\)\}/);
-  assert.match(info, /src=\{resolveAssetUrl\(exercise\.video_url\)\}/);
+  assert.match(info, /src=\{resolveAssetUrl\(urls\.gif_url\)\}/);
+  assert.match(info, /src=\{resolveAssetUrl\(urls\.img_url\)\}/);
+  assert.match(info, /src=\{resolveAssetUrl\(urls\.video_url\)\}/);
 });
 
 test('media uploaded with no server (a file on the phone) is given an address the app can load', () => {

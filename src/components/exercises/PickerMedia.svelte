@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte';
+  import { displayMedia } from '../../lib/catalog/media.js';
   import { resolveAssetUrl } from '../../lib/platform.js';
   import { failedMedia, mediaFailed, workingMedia } from '../../lib/media-fallback.js';
   export let exercise;
@@ -14,10 +15,13 @@
     observer.observe(tile);
     return () => { observer.disconnect(); motion.removeEventListener('change', update); };
   });
-  $: still = workingMedia($failedMedia, exercise.img_url);
-  $: other = workingMedia($failedMedia, exercise.gif_url);
+  $: urls = displayMedia(exercise);
+  $: still = workingMedia($failedMedia, urls.img_url);
+  $: other = workingMedia($failedMedia, urls.gif_url);
   $: pair = still && other !== still && /\.(jpe?g|png|webp)(?:[?#]|$)/i.test(other);
-  $: first = (reduced || pair ? still : other) || still || other;
+  // A row tile shows the GIF only when it is the only media (owner Q7 C);
+  // linked rows can carry a still and another source's GIF. Details animate.
+  $: first = (reduced || pair || !large ? still : other) || still || other;
 
   // Canvas draws the default frame of an animated image. Drawing is allowed
   // for cross-origin images because we never read or export the pixels.
