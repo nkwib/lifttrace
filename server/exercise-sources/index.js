@@ -1,3 +1,4 @@
+import { applyConfiguredPack } from '../lib/enrichment-pack.js';
 import db from '../db.js';
 import { logger } from '../logger.js';
 import { seedFromWger }       from './wger.js';
@@ -69,6 +70,7 @@ export async function importSource(id, opts = {}) {
   if (src.requiresKey && !opts.apiKey) throw new Error(`Source "${id}" requires an API key`);
   logger.info(`[exercise-sources] Importing from ${id}…`);
   const count = await src.seed(opts);
+  applyConfiguredPack();
   logger.info(`[exercise-sources] ${id}: imported ${count}`);
   return count;
 }
@@ -98,6 +100,7 @@ export function clearSource(id) {
  *  license terms surfaced). Self-hosters can still force auto-seed via
  *  EXERCISE_SOURCES='wger,free-db' in their compose file. */
 export async function autoSeed() {
+  applyConfiguredPack();
   // Live rows only — a fresh install that has soft-deleted rows from a
   // previous clear should still see a bootstrap seed happen (#49).
   const total = db.prepare('SELECT COUNT(*) as c FROM exercises WHERE deleted_at IS NULL').get().c;

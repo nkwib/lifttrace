@@ -1,0 +1,939 @@
+{
+  "taxonomy_version": "v0",
+  "kind": "equipment",
+  "notes": "equipment = top-level ids the exercise needs (implement + required station: bench, pullup_bar, dip_bars). apparatus = child ids (cable attachment, machine subtype, bench angle, cardio machine, misc object). bodyweight only when no other equipment is needed. mat, wall, chair, step do not count.",
+  "items": [
+    {
+      "id": "barbell",
+      "labels": {
+        "en": "Barbell",
+        "it": "Bilanciere"
+      },
+      "definition": "Straight (Olympic or standard) barbell, including landmine and plate-loaded bar work.",
+      "children": []
+    },
+    {
+      "id": "ez_bar",
+      "labels": {
+        "en": "EZ bar",
+        "it": "Bilanciere EZ"
+      },
+      "definition": "Curved EZ / SZ curl bar.",
+      "children": []
+    },
+    {
+      "id": "trap_bar",
+      "labels": {
+        "en": "Trap bar",
+        "it": "Trap bar (hex bar)"
+      },
+      "definition": "Hex / trap bar.",
+      "children": []
+    },
+    {
+      "id": "dumbbell",
+      "labels": {
+        "en": "Dumbbell",
+        "it": "Manubri"
+      },
+      "definition": "Dumbbells (one or two).",
+      "children": []
+    },
+    {
+      "id": "kettlebell",
+      "labels": {
+        "en": "Kettlebell",
+        "it": "Kettlebell"
+      },
+      "definition": "Kettlebells.",
+      "children": []
+    },
+    {
+      "id": "cable",
+      "labels": {
+        "en": "Cable",
+        "it": "Cavi"
+      },
+      "definition": "Selectorized cable / pulley station (cable crossover, low or high pulley). Attachments are apparatus.",
+      "children": [
+        {
+          "id": "rope",
+          "labels": {
+            "en": "Rope",
+            "it": "Corda"
+          },
+          "definition": "Cable rope attachment."
+        },
+        {
+          "id": "straight_bar",
+          "labels": {
+            "en": "Straight bar",
+            "it": "Barra dritta"
+          },
+          "definition": "Straight cable bar."
+        },
+        {
+          "id": "v_bar",
+          "labels": {
+            "en": "V-bar",
+            "it": "Maniglia a V"
+          },
+          "definition": "V / triangle close-grip handle."
+        },
+        {
+          "id": "lat_bar",
+          "labels": {
+            "en": "Lat bar",
+            "it": "Barra lat"
+          },
+          "definition": "Wide pulldown bar."
+        },
+        {
+          "id": "d_handle",
+          "labels": {
+            "en": "D-handle",
+            "it": "Maniglia singola"
+          },
+          "definition": "Single D handle(s)."
+        },
+        {
+          "id": "ankle_strap",
+          "labels": {
+            "en": "Ankle strap",
+            "it": "Cavigliera"
+          },
+          "definition": "Ankle cuff on a cable."
+        },
+        {
+          "id": "cable_ez_bar",
+          "labels": {
+            "en": "Cable EZ bar",
+            "it": "Barra EZ ai cavi"
+          },
+          "definition": "Short EZ bar on a cable."
+        }
+      ]
+    },
+    {
+      "id": "machine",
+      "labels": {
+        "en": "Machine",
+        "it": "Macchina"
+      },
+      "definition": "Fixed-path or plate-loaded / selectorized machine. Subtypes are apparatus.",
+      "children": [
+        {
+          "id": "lat_pulldown_station",
+          "labels": {
+            "en": "Lat pulldown station",
+            "it": "Lat machine"
+          },
+          "definition": "Seated pulldown station."
+        },
+        {
+          "id": "row_machine",
+          "labels": {
+            "en": "Row machine",
+            "it": "Macchina per i rematori"
+          },
+          "definition": "Seated / chest-supported row machine."
+        },
+        {
+          "id": "leg_press",
+          "labels": {
+            "en": "Leg press",
+            "it": "Pressa"
+          },
+          "definition": "45 degree or horizontal leg press, incl. sled press."
+        },
+        {
+          "id": "hack_squat",
+          "labels": {
+            "en": "Hack squat machine",
+            "it": "Hack squat"
+          },
+          "definition": "Hack squat machine."
+        },
+        {
+          "id": "leg_extension",
+          "labels": {
+            "en": "Leg extension",
+            "it": "Leg extension"
+          },
+          "definition": "Seated leg extension machine."
+        },
+        {
+          "id": "leg_curl",
+          "labels": {
+            "en": "Leg curl",
+            "it": "Leg curl"
+          },
+          "definition": "Seated or lying leg curl machine."
+        },
+        {
+          "id": "chest_press",
+          "labels": {
+            "en": "Chest press machine",
+            "it": "Chest press"
+          },
+          "definition": "Machine chest press (incl. incline / decline machine press)."
+        },
+        {
+          "id": "pec_deck",
+          "labels": {
+            "en": "Pec deck",
+            "it": "Pec deck (pectoral machine)"
+          },
+          "definition": "Pec deck / machine fly and reverse fly."
+        },
+        {
+          "id": "shoulder_press",
+          "labels": {
+            "en": "Shoulder press machine",
+            "it": "Shoulder press"
+          },
+          "definition": "Machine overhead press."
+        },
+        {
+          "id": "lateral_raise_machine",
+          "labels": {
+            "en": "Lateral raise machine",
+            "it": "Macchina alzate laterali"
+          },
+          "definition": "Machine lateral raise."
+        },
+        {
+          "id": "smith",
+          "labels": {
+            "en": "Smith machine",
+            "it": "Multipower (Smith machine)"
+          },
+          "definition": "Guided-bar Smith machine."
+        },
+        {
+          "id": "assisted_machine",
+          "labels": {
+            "en": "Assisted pull-up / dip machine",
+            "it": "Macchina assistita trazioni/dip"
+          },
+          "definition": "Counterweight assisted pull-up or dip machine."
+        },
+        {
+          "id": "hip_abductor",
+          "labels": {
+            "en": "Hip abductor machine",
+            "it": "Abductor machine"
+          },
+          "definition": "Seated hip abduction machine."
+        },
+        {
+          "id": "hip_adductor",
+          "labels": {
+            "en": "Hip adductor machine",
+            "it": "Adductor machine"
+          },
+          "definition": "Seated hip adduction machine."
+        },
+        {
+          "id": "calf_machine",
+          "labels": {
+            "en": "Calf machine",
+            "it": "Macchina per i polpacci"
+          },
+          "definition": "Standing or seated calf raise machine."
+        },
+        {
+          "id": "ab_machine",
+          "labels": {
+            "en": "Ab crunch machine",
+            "it": "Macchina addominali"
+          },
+          "definition": "Ab crunch / torso rotation machine."
+        },
+        {
+          "id": "back_extension_machine",
+          "labels": {
+            "en": "Back extension machine",
+            "it": "Panca per lombari"
+          },
+          "definition": "Roman chair / back extension machine or 45 degree bench."
+        },
+        {
+          "id": "glute_machine",
+          "labels": {
+            "en": "Glute machine",
+            "it": "Macchina per i glutei"
+          },
+          "definition": "Glute kickback / hip thrust machine."
+        },
+        {
+          "id": "arm_machine",
+          "labels": {
+            "en": "Arm machine",
+            "it": "Macchina per le braccia"
+          },
+          "definition": "Preacher curl, triceps extension or dip machine."
+        },
+        {
+          "id": "other_machine",
+          "labels": {
+            "en": "Other machine",
+            "it": "Altra macchina"
+          },
+          "definition": "Machine not covered above."
+        }
+      ]
+    },
+    {
+      "id": "bench",
+      "labels": {
+        "en": "Bench",
+        "it": "Panca"
+      },
+      "definition": "Bench used as a support station.",
+      "children": [
+        {
+          "id": "flat_bench",
+          "labels": {
+            "en": "Flat bench",
+            "it": "Panca piana"
+          },
+          "definition": "Flat bench."
+        },
+        {
+          "id": "incline_bench",
+          "labels": {
+            "en": "Incline bench",
+            "it": "Panca inclinata"
+          },
+          "definition": "Incline bench (seat or back angle)."
+        },
+        {
+          "id": "decline_bench",
+          "labels": {
+            "en": "Decline bench",
+            "it": "Panca declinata"
+          },
+          "definition": "Decline bench."
+        },
+        {
+          "id": "preacher_bench",
+          "labels": {
+            "en": "Preacher bench",
+            "it": "Panca Scott"
+          },
+          "definition": "Preacher (Scott) bench."
+        }
+      ]
+    },
+    {
+      "id": "pullup_bar",
+      "labels": {
+        "en": "Pull-up bar",
+        "it": "Sbarra per trazioni"
+      },
+      "definition": "Fixed overhead bar, also used for hanging.",
+      "children": []
+    },
+    {
+      "id": "dip_bars",
+      "labels": {
+        "en": "Dip bars",
+        "it": "Parallele"
+      },
+      "definition": "Parallel bars / dip station.",
+      "children": []
+    },
+    {
+      "id": "band",
+      "labels": {
+        "en": "Band",
+        "it": "Elastico"
+      },
+      "definition": "Resistance band or tube.",
+      "children": []
+    },
+    {
+      "id": "bodyweight",
+      "labels": {
+        "en": "Bodyweight",
+        "it": "Corpo libero"
+      },
+      "definition": "Only body mass; no implement (mat, wall, chair, step, box do not count).",
+      "children": []
+    },
+    {
+      "id": "cardio_machine",
+      "labels": {
+        "en": "Cardio machine",
+        "it": "Macchina cardio"
+      },
+      "definition": "Cardio ergometer.",
+      "children": [
+        {
+          "id": "treadmill",
+          "labels": {
+            "en": "Treadmill",
+            "it": "Tapis roulant"
+          },
+          "definition": "Treadmill."
+        },
+        {
+          "id": "bike",
+          "labels": {
+            "en": "Bike",
+            "it": "Cyclette"
+          },
+          "definition": "Stationary or air bike."
+        },
+        {
+          "id": "elliptical",
+          "labels": {
+            "en": "Elliptical",
+            "it": "Ellittica"
+          },
+          "definition": "Elliptical / cross trainer."
+        },
+        {
+          "id": "rower",
+          "labels": {
+            "en": "Rower",
+            "it": "Vogatore"
+          },
+          "definition": "Rowing ergometer."
+        },
+        {
+          "id": "stair_climber",
+          "labels": {
+            "en": "Stair climber",
+            "it": "Stepper"
+          },
+          "definition": "Stair climber / stepmill."
+        },
+        {
+          "id": "ski_erg",
+          "labels": {
+            "en": "Ski erg",
+            "it": "Ski erg"
+          },
+          "definition": "Ski ergometer."
+        },
+        {
+          "id": "arm_ergometer",
+          "labels": {
+            "en": "Arm ergometer",
+            "it": "Ergometro per le braccia"
+          },
+          "definition": "Upper-body ergometer."
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "labels": {
+        "en": "Other",
+        "it": "Altro"
+      },
+      "definition": "Any other implement.",
+      "children": [
+        {
+          "id": "medicine_ball",
+          "labels": {
+            "en": "Medicine ball",
+            "it": "Palla medica"
+          },
+          "definition": "Medicine / slam ball."
+        },
+        {
+          "id": "stability_ball",
+          "labels": {
+            "en": "Stability ball",
+            "it": "Fitball"
+          },
+          "definition": "Swiss / stability / exercise ball."
+        },
+        {
+          "id": "bosu",
+          "labels": {
+            "en": "Bosu",
+            "it": "Bosu"
+          },
+          "definition": "Bosu ball."
+        },
+        {
+          "id": "foam_roller",
+          "labels": {
+            "en": "Foam roller",
+            "it": "Foam roller"
+          },
+          "definition": "Foam roller or massage ball."
+        },
+        {
+          "id": "suspension",
+          "labels": {
+            "en": "Suspension trainer",
+            "it": "TRX (sospensioni)"
+          },
+          "definition": "TRX / rings / suspension straps."
+        },
+        {
+          "id": "ab_wheel",
+          "labels": {
+            "en": "Ab wheel",
+            "it": "Ruota addominali"
+          },
+          "definition": "Ab wheel / roller."
+        },
+        {
+          "id": "plate",
+          "labels": {
+            "en": "Plate",
+            "it": "Disco"
+          },
+          "definition": "Weight plate held as the load."
+        },
+        {
+          "id": "sled",
+          "labels": {
+            "en": "Sled",
+            "it": "Slitta"
+          },
+          "definition": "Push or drag sled."
+        },
+        {
+          "id": "battle_rope",
+          "labels": {
+            "en": "Battle rope",
+            "it": "Corde ondulatorie"
+          },
+          "definition": "Battle ropes."
+        },
+        {
+          "id": "tire",
+          "labels": {
+            "en": "Tire",
+            "it": "Pneumatico"
+          },
+          "definition": "Tire."
+        },
+        {
+          "id": "towel",
+          "labels": {
+            "en": "Towel",
+            "it": "Asciugamano"
+          },
+          "definition": "Towel."
+        },
+        {
+          "id": "box",
+          "labels": {
+            "en": "Box / step",
+            "it": "Box / step"
+          },
+          "definition": "Plyo box or step used as an object (jumps)."
+        }
+      ]
+    }
+  ],
+  "crosswalk": {
+    "wger": {
+      "Barbell": {
+        "equipment": [
+          "barbell"
+        ],
+        "apparatus": []
+      },
+      "SZ-Bar": {
+        "equipment": [
+          "ez_bar"
+        ],
+        "apparatus": []
+      },
+      "Dumbbell": {
+        "equipment": [
+          "dumbbell"
+        ],
+        "apparatus": []
+      },
+      "Gym mat": {
+        "equipment": [
+          "bodyweight"
+        ],
+        "apparatus": [],
+        "note": "mat does not count as equipment"
+      },
+      "Swiss Ball": {
+        "equipment": [
+          "other"
+        ],
+        "apparatus": [
+          "stability_ball"
+        ]
+      },
+      "Pull-up bar": {
+        "equipment": [
+          "pullup_bar"
+        ],
+        "apparatus": []
+      },
+      "none (bodyweight exercise)": {
+        "equipment": [
+          "bodyweight"
+        ],
+        "apparatus": []
+      },
+      "Bench": {
+        "equipment": [
+          "bench"
+        ],
+        "apparatus": [
+          "flat_bench"
+        ],
+        "note": "angle unknown; may be incline"
+      },
+      "Incline bench": {
+        "equipment": [
+          "bench"
+        ],
+        "apparatus": [
+          "incline_bench"
+        ]
+      },
+      "Kettlebell": {
+        "equipment": [
+          "kettlebell"
+        ],
+        "apparatus": []
+      },
+      "Resistance band": {
+        "equipment": [
+          "band"
+        ],
+        "apparatus": []
+      },
+      "Cable machine": {
+        "equipment": [
+          "cable"
+        ],
+        "apparatus": []
+      },
+      "Machine": {
+        "equipment": [
+          "machine"
+        ],
+        "apparatus": [],
+        "note": "stored wger \"Machine\" rows are all benches (seeder bug); use raw equipment"
+      },
+      "Bodyweight": {
+        "equipment": [
+          "bodyweight"
+        ],
+        "apparatus": []
+      },
+      "Other": {
+        "equipment": null,
+        "apparatus": [],
+        "note": "unspecified"
+      }
+    },
+    "free-db": {
+      "Barbell": {
+        "equipment": [
+          "barbell"
+        ],
+        "apparatus": []
+      },
+      "Dumbbell": {
+        "equipment": [
+          "dumbbell"
+        ],
+        "apparatus": []
+      },
+      "Other": {
+        "equipment": null,
+        "apparatus": [],
+        "note": "unspecified"
+      },
+      "Body Only": {
+        "equipment": [
+          "bodyweight"
+        ],
+        "apparatus": []
+      },
+      "Cable": {
+        "equipment": [
+          "cable"
+        ],
+        "apparatus": []
+      },
+      "Machine": {
+        "equipment": [
+          "machine"
+        ],
+        "apparatus": []
+      },
+      "Kettlebells": {
+        "equipment": [
+          "kettlebell"
+        ],
+        "apparatus": []
+      },
+      "Bands": {
+        "equipment": [
+          "band"
+        ],
+        "apparatus": []
+      },
+      "Medicine Ball": {
+        "equipment": [
+          "other"
+        ],
+        "apparatus": [
+          "medicine_ball"
+        ]
+      },
+      "Exercise Ball": {
+        "equipment": [
+          "other"
+        ],
+        "apparatus": [
+          "stability_ball"
+        ]
+      },
+      "Foam Roll": {
+        "equipment": [
+          "other"
+        ],
+        "apparatus": [
+          "foam_roller"
+        ]
+      },
+      "E-z Curl Bar": {
+        "equipment": [
+          "ez_bar"
+        ],
+        "apparatus": []
+      }
+    },
+    "exercisedb-oss": {
+      "Bodyweight": {
+        "equipment": [
+          "bodyweight"
+        ],
+        "apparatus": []
+      },
+      "Dumbbell": {
+        "equipment": [
+          "dumbbell"
+        ],
+        "apparatus": []
+      },
+      "Cable": {
+        "equipment": [
+          "cable"
+        ],
+        "apparatus": []
+      },
+      "Barbell": {
+        "equipment": [
+          "barbell"
+        ],
+        "apparatus": []
+      },
+      "Leverage Machine": {
+        "equipment": [
+          "machine"
+        ],
+        "apparatus": []
+      },
+      "Stability Ball": {
+        "equipment": [
+          "other"
+        ],
+        "apparatus": [
+          "stability_ball"
+        ]
+      },
+      "Resistance Band": {
+        "equipment": [
+          "band"
+        ],
+        "apparatus": []
+      },
+      "Smith Machine": {
+        "equipment": [
+          "machine"
+        ],
+        "apparatus": [
+          "smith"
+        ]
+      },
+      "Kettlebell": {
+        "equipment": [
+          "kettlebell"
+        ],
+        "apparatus": []
+      },
+      "Weighted": {
+        "equipment": null,
+        "apparatus": [],
+        "note": "weighted bodyweight or plate/dumbbell load; decide from name"
+      },
+      "EZ Bar": {
+        "equipment": [
+          "ez_bar"
+        ],
+        "apparatus": []
+      },
+      "Assisted": {
+        "equipment": [
+          "machine"
+        ],
+        "apparatus": [
+          "assisted_machine"
+        ],
+        "note": "may also be partner / band assisted; decide from name"
+      },
+      "Sled Machine": {
+        "equipment": [
+          "machine"
+        ],
+        "apparatus": [
+          "leg_press"
+        ],
+        "note": "sled leg press / hack machines"
+      },
+      "Medicine Ball": {
+        "equipment": [
+          "other"
+        ],
+        "apparatus": [
+          "medicine_ball"
+        ]
+      },
+      "Rope": {
+        "equipment": [
+          "cable"
+        ],
+        "apparatus": [
+          "rope"
+        ],
+        "note": "cable rope attachment (check name for battle rope)"
+      },
+      "Roller": {
+        "equipment": [
+          "other"
+        ],
+        "apparatus": [
+          "foam_roller"
+        ]
+      },
+      "Suspension Trainer": {
+        "equipment": [
+          "other"
+        ],
+        "apparatus": [
+          "suspension"
+        ]
+      },
+      "Bosu Ball": {
+        "equipment": [
+          "other"
+        ],
+        "apparatus": [
+          "bosu"
+        ]
+      },
+      "Ab Wheel": {
+        "equipment": [
+          "other"
+        ],
+        "apparatus": [
+          "ab_wheel"
+        ]
+      },
+      "Olympic Barbell": {
+        "equipment": [
+          "barbell"
+        ],
+        "apparatus": []
+      },
+      "Towel": {
+        "equipment": [
+          "other"
+        ],
+        "apparatus": [
+          "towel"
+        ]
+      },
+      "Tennis Ball": {
+        "equipment": [
+          "other"
+        ],
+        "apparatus": [],
+        "note": "massage / tennis ball"
+      },
+      "Stationary Bike": {
+        "equipment": [
+          "cardio_machine"
+        ],
+        "apparatus": [
+          "bike"
+        ]
+      },
+      "Stepmill Machine": {
+        "equipment": [
+          "cardio_machine"
+        ],
+        "apparatus": [
+          "stair_climber"
+        ]
+      },
+      "Trap Bar": {
+        "equipment": [
+          "trap_bar"
+        ],
+        "apparatus": []
+      },
+      "Tire": {
+        "equipment": [
+          "other"
+        ],
+        "apparatus": [
+          "tire"
+        ]
+      },
+      "Upper Body Ergometer": {
+        "equipment": [
+          "cardio_machine"
+        ],
+        "apparatus": [
+          "arm_ergometer"
+        ]
+      },
+      "Hammer": {
+        "equipment": [
+          "other"
+        ],
+        "apparatus": [],
+        "note": "sledgehammer"
+      },
+      "Elliptical Machine": {
+        "equipment": [
+          "cardio_machine"
+        ],
+        "apparatus": [
+          "elliptical"
+        ]
+      },
+      "Ski Ergometer": {
+        "equipment": [
+          "cardio_machine"
+        ],
+        "apparatus": [
+          "ski_erg"
+        ]
+      }
+    }
+  }
+}

@@ -14,13 +14,13 @@ export const nameKey = text => {
 export function pickerLibrary(exercises) {
   const groups = new Map(), byId = new Map();
   for (const ex of exercises) {
-    const key = ex.canonical_uuid || nameKey(ex.name);
+    const key = ex.canonical_uuid || `exercise:${ex.id}`;
     let row = groups.get(key);
     if (!row) {
-      row = { ...ex, searchNames: new Set() };
+      row = { ...ex, name:ex.display_name || ex.name, searchNames: new Set() };
       groups.set(key, row);
     }
-    for (const name of [ex.name, ...(ex.names || []), ...(ex.aliases || [])]) {
+    for (const name of [ex.name,ex.display_name, ...(ex.names || []), ...(ex.aliases || [])]) {
       const text = typeof name === 'string' ? name : name?.text;
       if (text) row.searchNames.add(nameKey(text));
     }

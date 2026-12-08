@@ -14,7 +14,8 @@
    * as the user's dialect. Parsing is offline.
    */
   import { createEventDispatcher, onMount, tick } from 'svelte';
-  import { _ } from 'svelte-i18n';
+  import { _, locale } from 'svelte-i18n';
+  import { LtApi } from '../../lib/api.js';
   import { buildPlan, planToEntries, blockAddable, blockOpen, nameKey, withAlias, ambNumbers } from '../../lib/note-plan.js';
   import { dialectLabel, readingLabel, askId } from '../../lib/note-labels.js';
   import { exerciseAliases, noteDialect } from '../../stores/settings.js';
@@ -106,6 +107,9 @@
   function chosen(member, row) {
     choices = { ...choices, [nameKey(member.nameText)]: row.id };
     exerciseAliases.update(a => withAlias(a, row.id, member.nameText));
+    // The local setting also serves older servers and immediate offline reads.
+    LtApi.addExerciseAlias(row.id,member.nameText,$locale).catch(() => {});
+
   }
   function created(e) {
     const ex = e.detail;

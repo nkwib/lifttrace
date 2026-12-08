@@ -1,0 +1,246 @@
+{
+  "taxonomy_version": "v0",
+  "kind": "movement",
+  "items": [
+    {
+      "id": "horizontal_push",
+      "labels": {
+        "en": "Horizontal push",
+        "it": "Spinta orizzontale"
+      },
+      "definition": "bench press, push-up, chest press, dips excluded"
+    },
+    {
+      "id": "vertical_push",
+      "labels": {
+        "en": "Vertical push",
+        "it": "Spinta verticale"
+      },
+      "definition": "overhead / shoulder press, dips, handstand push-up"
+    },
+    {
+      "id": "horizontal_pull",
+      "labels": {
+        "en": "Horizontal pull",
+        "it": "Trazione orizzontale"
+      },
+      "definition": "rows, face pull, inverted row"
+    },
+    {
+      "id": "vertical_pull",
+      "labels": {
+        "en": "Vertical pull",
+        "it": "Trazione verticale"
+      },
+      "definition": "pull-up, chin-up, lat pulldown, pullover-style lat work"
+    },
+    {
+      "id": "hinge",
+      "labels": {
+        "en": "Hinge",
+        "it": "Cerniera d'anca"
+      },
+      "definition": "deadlift, RDL, good morning, kettlebell swing, back extension, hyperextension"
+    },
+    {
+      "id": "squat",
+      "labels": {
+        "en": "Squat",
+        "it": "Squat"
+      },
+      "definition": "squat, leg press, hack squat, sit-to-stand, wall sit"
+    },
+    {
+      "id": "lunge",
+      "labels": {
+        "en": "Lunge",
+        "it": "Affondo"
+      },
+      "definition": "lunge, split squat, step-up, single-leg squat"
+    },
+    {
+      "id": "hip_ext",
+      "labels": {
+        "en": "Hip extension",
+        "it": "Estensione d'anca"
+      },
+      "definition": "hip thrust, glute bridge, cable kickback, donkey kick"
+    },
+    {
+      "id": "carry",
+      "labels": {
+        "en": "Carry",
+        "it": "Trasporto"
+      },
+      "definition": "farmer walk, suitcase carry, sled push or drag"
+    },
+    {
+      "id": "core_anti_extension",
+      "labels": {
+        "en": "Core anti-extension",
+        "it": "Core anti-estensione"
+      },
+      "definition": "plank, rollout, hollow hold, dead bug"
+    },
+    {
+      "id": "core_anti_rotation",
+      "labels": {
+        "en": "Core anti-rotation",
+        "it": "Core anti-rotazione"
+      },
+      "definition": "Pallof press, anti-rotation hold, side plank"
+    },
+    {
+      "id": "core_rotation",
+      "labels": {
+        "en": "Core rotation",
+        "it": "Rotazione del busto"
+      },
+      "definition": "Russian twist, wood chop, rotational throw"
+    },
+    {
+      "id": "core_flexion",
+      "labels": {
+        "en": "Core flexion",
+        "it": "Flessione del busto"
+      },
+      "definition": "crunch, sit-up, leg raise, hanging knee raise, side bend"
+    },
+    {
+      "id": "elbow_flex",
+      "labels": {
+        "en": "Elbow flexion",
+        "it": "Flessione del gomito"
+      },
+      "definition": "curl variations"
+    },
+    {
+      "id": "elbow_ext",
+      "labels": {
+        "en": "Elbow extension",
+        "it": "Estensione del gomito"
+      },
+      "definition": "triceps extension, pushdown, skull crusher, kickback"
+    },
+    {
+      "id": "knee_flex",
+      "labels": {
+        "en": "Knee flexion",
+        "it": "Flessione del ginocchio"
+      },
+      "definition": "leg curl, nordic curl"
+    },
+    {
+      "id": "knee_ext",
+      "labels": {
+        "en": "Knee extension",
+        "it": "Estensione del ginocchio"
+      },
+      "definition": "leg extension"
+    },
+    {
+      "id": "hip_abd",
+      "labels": {
+        "en": "Hip abduction",
+        "it": "Abduzione d'anca"
+      },
+      "definition": "abductor machine, lateral leg raise, banded walk"
+    },
+    {
+      "id": "hip_add",
+      "labels": {
+        "en": "Hip adduction",
+        "it": "Adduzione d'anca"
+      },
+      "definition": "adductor machine, Copenhagen plank, cable adduction"
+    },
+    {
+      "id": "shoulder_raise",
+      "labels": {
+        "en": "Shoulder raise",
+        "it": "Alzata"
+      },
+      "definition": "lateral, front and rear-delt raises, reverse fly, face pull excluded"
+    },
+    {
+      "id": "fly",
+      "labels": {
+        "en": "Fly",
+        "it": "Croci"
+      },
+      "definition": "chest fly, cable crossover, pec deck"
+    },
+    {
+      "id": "shrug",
+      "labels": {
+        "en": "Shrug / scapular",
+        "it": "Scrollata / scapole"
+      },
+      "definition": "shrug, scapular retraction or depression, scap pull-up"
+    },
+    {
+      "id": "calf",
+      "labels": {
+        "en": "Calf raise",
+        "it": "Calf raise"
+      },
+      "definition": "standing or seated calf raise, ankle work"
+    },
+    {
+      "id": "grip_wrist",
+      "labels": {
+        "en": "Grip / wrist",
+        "it": "Presa / polso"
+      },
+      "definition": "wrist curl, reverse wrist curl, dead hang grip work, pronation / supination"
+    },
+    {
+      "id": "neck",
+      "labels": {
+        "en": "Neck",
+        "it": "Collo"
+      },
+      "definition": "neck flexion, extension, bridge"
+    },
+    {
+      "id": "plyo",
+      "labels": {
+        "en": "Jump / plyometric",
+        "it": "Salti / pliometria"
+      },
+      "definition": "box jump, jump squat, bounds, throws"
+    },
+    {
+      "id": "olympic",
+      "labels": {
+        "en": "Olympic lift",
+        "it": "Sollevamento olimpico"
+      },
+      "definition": "clean, snatch, jerk and their pulls"
+    },
+    {
+      "id": "cardio",
+      "labels": {
+        "en": "Cardio",
+        "it": "Cardio"
+      },
+      "definition": "running, cycling, rowing, jump rope, conditioning circuits"
+    },
+    {
+      "id": "mobility",
+      "labels": {
+        "en": "Mobility / stretch",
+        "it": "Mobilità / stretching"
+      },
+      "definition": "stretches, foam rolling, mobility drills, yoga poses"
+    },
+    {
+      "id": "other",
+      "labels": {
+        "en": "Other",
+        "it": "Altro"
+      },
+      "definition": "identifiable but fits none of the above"
+    }
+  ]
+}

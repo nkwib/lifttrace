@@ -1088,10 +1088,11 @@ test('canonical catalog pull round-trips every column and searches native aliase
       INSERT INTO canonical_exercises VALUES('uuid','press','push','["bench"]','["bar"]','{}','bilateral','reps','yesterday',datetime('now'),NULL);
       INSERT INTO exercise_links VALUES('uuid','wger','98',14,'rev',0.8,'owner',datetime('now'),NULL);
       INSERT INTO exercise_names VALUES('alias',NULL,14,'it','Pànca','panca','alias','global',NULL,'catalog','Writer','CC0','lic','src',datetime('now'),NULL);
+      INSERT INTO exercise_reviews VALUES('decision','wger','98','movement','pack','hash','v0','reject','"squat"','{}',datetime('now'),'withdrawn');
       INSERT INTO exercise_media VALUES('media',14,'still','sample','wger','src','Artist','CC0','lic',1,'ok','checked',datetime('now'),NULL);
     `);
     const expected = {};
-    for (const t of ['canonical_exercises','exercise_links','exercise_names','exercise_media']) {
+    for (const t of ['canonical_exercises','exercise_links','exercise_names','exercise_media','exercise_reviews']) {
       expected[t] = db.prepare(`SELECT * FROM ${t}`).all();
     }
     const out = await runPhone(srv,'canonicalCatalog');

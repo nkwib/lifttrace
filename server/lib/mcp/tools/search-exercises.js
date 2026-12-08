@@ -1,3 +1,4 @@
+import { normalizedRow, normalizationQuery } from '../../../../src/lib/catalog/normalized.js';
 /**
  * MCP tool: search_exercises
  *
@@ -27,11 +28,12 @@ export function searchExercisesCore(userId, { query, limit } = {}) {
       WHERE deleted_at IS NULL AND (fold(name) LIKE ? OR ${aliasMatch}) AND (is_global = 1 OR created_by = ?)
       ORDER BY (fold(name) = ?) DESC, (fold(name) LIKE ?) DESC, name ASC, id ASC LIMIT ?`
   ).all(`%${folded}%`, userId, `%${folded}%`, userId, folded, `${folded}%`, n);
-  const exercises = rows.map(r => ({
+  const canonical = new Map(db.prepare(normalizationQuery).all(JSON.stringify(rows.map(r => r.id))).map(c => [c.exercise_id,c]));
+  const exercises = rows.map(row => normalizedRow({...row,equipment:JSON.parse(row.equipment || '[]')},canonical.get(row.id))).map(r => ({
     exercise_id: r.id,
     name: r.name,
     category: r.category || null,
-    equipment: r.equipment ? JSON.parse(r.equipment) : [],
+    equipment: r.equipment,
     load_type: r.load_type || null,
     set_type: r.set_type || null,
   }));

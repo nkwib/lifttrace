@@ -47,6 +47,9 @@ export const LtApi = {
     return fetch(`/api/exercises${q ? '?' + q : ''}`, opts).then(_json);
   },
   getExercise: (id) => fetch(`/api/exercises/${id}`, opts).then(_json),
+  addExerciseAlias: (id,text,locale) => fetch(`/api/exercises/${id}/aliases`, {
+    ...jsonOpts, method:'POST', body:JSON.stringify({text,locale}),
+  }).then(_json),
   getExerciseUsage: () => fetch('/api/exercises/usage', opts).then(_json),
   createExercise: (data) => fetch('/api/exercises', { ...jsonOpts, method: 'POST', body: JSON.stringify(data) }).then(_json),
   updateExercise: (id, data) => fetch(`/api/exercises/${id}`, { ...jsonOpts, method: 'PUT', body: JSON.stringify(data) }).then(_json),

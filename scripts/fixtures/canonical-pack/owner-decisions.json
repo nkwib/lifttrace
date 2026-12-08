@@ -1,0 +1,9 @@
+{
+  "schema": "lifttrace-enrichment-review/1", "pack_id": "c1b567203146668a", "taxonomy_version": "v0",
+  "decisions": [
+    {"source":"free-db","external_id":"Bench_A","field":"equipment","decision":"edit","origin":"row","tier":"review","proposed":["barbell"],"value":["bench"]},
+    {"source":"free-db","external_id":"Bench_A","field":"measurement","decision":"reject","origin":"row","tier":"accept","proposed":"time"},
+    {"source":"free-db","external_id":"Bench_A","field":"names.it","decision":"accept","origin":"row","proposed":"Spinta"}
+  ],
+  "duplicates":[{"proposal_id":"cano00001","decision":"edit","origin":"row","exclude_members":[{"source":"wger","external_id":42}]}]
+}

@@ -33,6 +33,13 @@ export const catalogSchema = `
     updated_at TEXT NOT NULL DEFAULT (datetime('now')), deleted_at TEXT
   );
   CREATE INDEX IF NOT EXISTS idx_media_exercise ON exercise_media(exercise_id);
+  CREATE TABLE IF NOT EXISTS exercise_reviews (
+    id TEXT PRIMARY KEY NOT NULL, source TEXT NOT NULL, external_id TEXT NOT NULL, field TEXT NOT NULL,
+    pack_id TEXT NOT NULL, input_hash TEXT NOT NULL, taxonomy_version TEXT NOT NULL,
+    decision TEXT NOT NULL, value TEXT, provenance TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')), deleted_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_reviews_source ON exercise_reviews(source,external_id,field);
   CREATE VIEW IF NOT EXISTS active_exercise_links AS
     SELECT l.* FROM exercise_links l JOIN canonical_exercises c ON c.uuid=l.canonical_uuid
     WHERE l.deleted_at IS NULL AND c.deleted_at IS NULL;

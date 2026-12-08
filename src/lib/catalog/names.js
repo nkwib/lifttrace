@@ -12,6 +12,14 @@ export function localeNames(names, locale) {
   return names.filter(n => n.locale.toLowerCase().split('-')[0] === language);
 }
 
+export function namedRow(row, all, locale) {
+  const names = localeNames(all,locale);
+  const preferred = ['owner','llm-normalized','catalog','llm']
+    .map(source => names.find(n => n.kind === 'name' && n.source === source)).find(Boolean);
+  return {...row,names,display_name:preferred?.text ?? row.name,
+    aliases:[...new Set(all.map(n => n.text))]};
+}
+
 export function aliasInput(body) {
   if (typeof body?.text !== 'string') return null;
   const text = body.text.trim();

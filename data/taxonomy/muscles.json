@@ -1,0 +1,600 @@
+{
+  "taxonomy_version": "v0",
+  "kind": "muscles",
+  "notes": "ids reuse the app slugs (src/lib/workout.js MUSCLES) with spaces replaced by underscores; app_slug keeps the exact app string. Entries with app_slug null are additions; app_group is what src/lib/muscle-groups.js normalizeMuscle returns.",
+  "items": [
+    {
+      "id": "chest",
+      "app_slug": "chest",
+      "app_group": "chest",
+      "labels": {
+        "en": "Chest",
+        "it": "Petto"
+      }
+    },
+    {
+      "id": "lats",
+      "app_slug": "lats",
+      "app_group": "back",
+      "labels": {
+        "en": "Lats",
+        "it": "Dorsali"
+      }
+    },
+    {
+      "id": "upper_back",
+      "app_slug": "upper back",
+      "app_group": "back",
+      "labels": {
+        "en": "Upper back",
+        "it": "Parte alta della schiena"
+      },
+      "note": "rhomboids, mid and lower traps, teres"
+    },
+    {
+      "id": "lower_back",
+      "app_slug": "lower back",
+      "app_group": "back",
+      "labels": {
+        "en": "Lower back",
+        "it": "Lombari"
+      },
+      "note": "erector spinae"
+    },
+    {
+      "id": "traps",
+      "app_slug": "traps",
+      "app_group": "back",
+      "labels": {
+        "en": "Traps",
+        "it": "Trapezio"
+      },
+      "note": "upper trapezius, shrugs"
+    },
+    {
+      "id": "shoulders",
+      "app_slug": "shoulders",
+      "app_group": "shoulders",
+      "labels": {
+        "en": "Shoulders (undifferentiated)",
+        "it": "Spalle"
+      },
+      "note": "use only when the delt head is not identifiable"
+    },
+    {
+      "id": "front_delts",
+      "app_slug": "front delts",
+      "app_group": "shoulders",
+      "labels": {
+        "en": "Front delts",
+        "it": "Deltoidi anteriori"
+      }
+    },
+    {
+      "id": "side_delts",
+      "app_slug": "side delts",
+      "app_group": "shoulders",
+      "labels": {
+        "en": "Side delts",
+        "it": "Deltoidi laterali"
+      }
+    },
+    {
+      "id": "rear_delts",
+      "app_slug": "rear delts",
+      "app_group": "shoulders",
+      "labels": {
+        "en": "Rear delts",
+        "it": "Deltoidi posteriori"
+      }
+    },
+    {
+      "id": "biceps",
+      "app_slug": "biceps",
+      "app_group": "biceps",
+      "labels": {
+        "en": "Biceps",
+        "it": "Bicipiti"
+      },
+      "note": "incl. brachialis"
+    },
+    {
+      "id": "triceps",
+      "app_slug": "triceps",
+      "app_group": "triceps",
+      "labels": {
+        "en": "Triceps",
+        "it": "Tricipiti"
+      }
+    },
+    {
+      "id": "forearms",
+      "app_slug": "forearms",
+      "app_group": "forearms",
+      "labels": {
+        "en": "Forearms",
+        "it": "Avambracci"
+      },
+      "note": "incl. wrist flexors/extensors, grip, brachioradialis"
+    },
+    {
+      "id": "abs",
+      "app_slug": "abs",
+      "app_group": "core",
+      "labels": {
+        "en": "Abs",
+        "it": "Addominali"
+      },
+      "note": "rectus abdominis, deep core"
+    },
+    {
+      "id": "obliques",
+      "app_slug": "obliques",
+      "app_group": "core",
+      "labels": {
+        "en": "Obliques",
+        "it": "Obliqui"
+      },
+      "note": "incl. serratus anterior (closest slug)"
+    },
+    {
+      "id": "glutes",
+      "app_slug": "glutes",
+      "app_group": "glutes",
+      "labels": {
+        "en": "Glutes",
+        "it": "Glutei"
+      }
+    },
+    {
+      "id": "quads",
+      "app_slug": "quads",
+      "app_group": "quads",
+      "labels": {
+        "en": "Quads",
+        "it": "Quadricipiti"
+      }
+    },
+    {
+      "id": "hamstrings",
+      "app_slug": "hamstrings",
+      "app_group": "hamstrings",
+      "labels": {
+        "en": "Hamstrings",
+        "it": "Femorali"
+      }
+    },
+    {
+      "id": "calves",
+      "app_slug": "calves",
+      "app_group": "calves",
+      "labels": {
+        "en": "Calves",
+        "it": "Polpacci"
+      },
+      "note": "gastrocnemius, soleus, tibialis, ankle"
+    },
+    {
+      "id": "neck",
+      "app_slug": "neck",
+      "app_group": "neck",
+      "labels": {
+        "en": "Neck",
+        "it": "Collo"
+      }
+    },
+    {
+      "id": "adductors",
+      "app_slug": null,
+      "app_group": "adductors",
+      "labels": {
+        "en": "Adductors",
+        "it": "Adduttori"
+      },
+      "note": "not in the app muscle list"
+    },
+    {
+      "id": "abductors",
+      "app_slug": null,
+      "app_group": "glutes",
+      "labels": {
+        "en": "Abductors",
+        "it": "Abduttori"
+      },
+      "note": "app folds abductors into glutes"
+    },
+    {
+      "id": "hip_flexors",
+      "app_slug": null,
+      "app_group": "hip_flexors",
+      "labels": {
+        "en": "Hip flexors",
+        "it": "Flessori dell'anca"
+      },
+      "note": "not in the app muscle list"
+    },
+    {
+      "id": "cardio",
+      "app_slug": null,
+      "app_group": "cardio",
+      "labels": {
+        "en": "Cardiovascular",
+        "it": "Cardiovascolare"
+      },
+      "note": "pseudo muscle for cardio work"
+    }
+  ],
+  "crosswalk": {
+    "wger": {
+      "Gluteus maximus": {
+        "ids": [
+          "glutes"
+        ]
+      },
+      "Latissimus dorsi": {
+        "ids": [
+          "lats"
+        ]
+      },
+      "Anterior deltoid": {
+        "ids": [
+          "front_delts"
+        ]
+      },
+      "Quadriceps femoris": {
+        "ids": [
+          "quads"
+        ]
+      },
+      "Pectoralis major": {
+        "ids": [
+          "chest"
+        ]
+      },
+      "Rectus abdominis": {
+        "ids": [
+          "abs"
+        ]
+      },
+      "Biceps brachii": {
+        "ids": [
+          "biceps"
+        ]
+      },
+      "Triceps brachii": {
+        "ids": [
+          "triceps"
+        ]
+      },
+      "Trapezius": {
+        "ids": [
+          "traps"
+        ]
+      },
+      "Hamstrings": {
+        "ids": [
+          "hamstrings"
+        ]
+      },
+      "Obliquus externus": {
+        "ids": [
+          "obliques"
+        ]
+      },
+      "Obliquus externus abdominis": {
+        "ids": [
+          "obliques"
+        ]
+      },
+      "Gastrocnemius": {
+        "ids": [
+          "calves"
+        ]
+      },
+      "Serratus anterior": {
+        "ids": [
+          "obliques"
+        ],
+        "note": "closest app slug"
+      },
+      "Brachialis": {
+        "ids": [
+          "biceps"
+        ]
+      },
+      "Soleus": {
+        "ids": [
+          "calves"
+        ]
+      },
+      "Biceps femoris": {
+        "ids": [
+          "hamstrings"
+        ]
+      }
+    },
+    "free-db": {
+      "Quadriceps": {
+        "ids": [
+          "quads"
+        ]
+      },
+      "Shoulders": {
+        "ids": [
+          "shoulders"
+        ]
+      },
+      "Abdominals": {
+        "ids": [
+          "abs"
+        ]
+      },
+      "Chest": {
+        "ids": [
+          "chest"
+        ]
+      },
+      "Hamstrings": {
+        "ids": [
+          "hamstrings"
+        ]
+      },
+      "Triceps": {
+        "ids": [
+          "triceps"
+        ]
+      },
+      "Biceps": {
+        "ids": [
+          "biceps"
+        ]
+      },
+      "Lats": {
+        "ids": [
+          "lats"
+        ]
+      },
+      "Middle Back": {
+        "ids": [
+          "upper_back"
+        ]
+      },
+      "Calves": {
+        "ids": [
+          "calves"
+        ]
+      },
+      "Lower Back": {
+        "ids": [
+          "lower_back"
+        ]
+      },
+      "Forearms": {
+        "ids": [
+          "forearms"
+        ]
+      },
+      "Glutes": {
+        "ids": [
+          "glutes"
+        ]
+      },
+      "Traps": {
+        "ids": [
+          "traps"
+        ]
+      },
+      "Adductors": {
+        "ids": [
+          "adductors"
+        ]
+      },
+      "Neck": {
+        "ids": [
+          "neck"
+        ]
+      },
+      "Abductors": {
+        "ids": [
+          "abductors"
+        ]
+      }
+    },
+    "exercisedb-oss": {
+      "Abdominals": {
+        "ids": [
+          "abs"
+        ]
+      },
+      "Pectorals": {
+        "ids": [
+          "chest"
+        ]
+      },
+      "Biceps": {
+        "ids": [
+          "biceps"
+        ]
+      },
+      "Glutes": {
+        "ids": [
+          "glutes"
+        ]
+      },
+      "Deltoids": {
+        "ids": [
+          "shoulders"
+        ],
+        "note": "undifferentiated; refine to front/side/rear delts from the movement"
+      },
+      "Triceps": {
+        "ids": [
+          "triceps"
+        ]
+      },
+      "Upper Back": {
+        "ids": [
+          "upper_back"
+        ]
+      },
+      "Latissimus Dorsi": {
+        "ids": [
+          "lats"
+        ]
+      },
+      "Calves": {
+        "ids": [
+          "calves"
+        ]
+      },
+      "Quadriceps": {
+        "ids": [
+          "quads"
+        ]
+      },
+      "Forearms": {
+        "ids": [
+          "forearms"
+        ]
+      },
+      "Cardiovascular System": {
+        "ids": [
+          "cardio"
+        ]
+      },
+      "Hamstrings": {
+        "ids": [
+          "hamstrings"
+        ]
+      },
+      "Erector Spinae": {
+        "ids": [
+          "lower_back"
+        ]
+      },
+      "Trapezius": {
+        "ids": [
+          "traps"
+        ]
+      },
+      "Abductors": {
+        "ids": [
+          "abductors"
+        ]
+      },
+      "Serratus Anterior": {
+        "ids": [
+          "obliques"
+        ],
+        "note": "closest app slug"
+      },
+      "Adductors": {
+        "ids": [
+          "adductors"
+        ]
+      },
+      "Levator Scapulae": {
+        "ids": [
+          "traps"
+        ],
+        "note": "upper trap / neck"
+      },
+      "Core": {
+        "ids": [
+          "abs"
+        ]
+      },
+      "Hip Flexors": {
+        "ids": [
+          "hip_flexors"
+        ]
+      },
+      "Obliques": {
+        "ids": [
+          "obliques"
+        ]
+      },
+      "Rhomboids": {
+        "ids": [
+          "upper_back"
+        ]
+      },
+      "Rear Deltoids": {
+        "ids": [
+          "rear_delts"
+        ]
+      },
+      "Brachialis": {
+        "ids": [
+          "biceps"
+        ]
+      },
+      "Ankles": {
+        "ids": [
+          "calves"
+        ]
+      },
+      "Back": {
+        "ids": [
+          "upper_back"
+        ],
+        "note": "generic; ambiguous"
+      },
+      "Feet": {
+        "ids": [
+          "calves"
+        ]
+      },
+      "Rotator Cuff": {
+        "ids": [
+          "shoulders"
+        ]
+      },
+      "Soleus": {
+        "ids": [
+          "calves"
+        ]
+      },
+      "Ankle Stabilizers": {
+        "ids": [
+          "calves"
+        ]
+      },
+      "Wrists": {
+        "ids": [
+          "forearms"
+        ]
+      },
+      "Hands": {
+        "ids": [
+          "forearms"
+        ]
+      },
+      "Wrist Flexors": {
+        "ids": [
+          "forearms"
+        ]
+      },
+      "Wrist Extensors": {
+        "ids": [
+          "forearms"
+        ]
+      },
+      "Sternocleidomastoid": {
+        "ids": [
+          "neck"
+        ]
+      },
+      "Grip Muscles": {
+        "ids": [
+          "forearms"
+        ]
+      },
+      "Tibialis Anterior": {
+        "ids": [
+          "calves"
+        ]
+      }
+    }
+  }
+}

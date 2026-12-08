@@ -3,14 +3,17 @@ import assert from 'node:assert/strict';
 import { nameKey, pickerLibrary, searchLibrary } from '../src/lib/picker-library.js';
 import { foldText } from '../src/lib/search-text.js';
 
-test('folded duplicates share search names and both source ids remain addressable', () => {
+test('only reviewed duplicates share a picker row and all source ids remain addressable', () => {
   const library = pickerLibrary([
-    { id:1, name:'Développé', names:[{text:'Bench press'}] },
-    { id:2, name:'Developpe', aliases:['panca'], primary_muscles:['chest'] }
+    { id:1, canonical_uuid:'group', name:'Développé',display_name:'Spinta', names:[{text:'Bench press'}] },
+    { id:2, canonical_uuid:'group', name:'Lift B', aliases:['panca'], primary_muscles:['chest'] }
   ]);
   assert.equal(library.rows.length,1);
   assert.equal(library.byId.get('2'),library.rows[0]);
   for (const q of ['developpe','press bench','Panca']) assert.deepEqual(searchLibrary(library.rows,q),library.rows);
+  assert.equal(library.rows[0].name,'Spinta');
+  const unrelated = pickerLibrary([{id:3,name:'Développé'},{id:4,name:'Developpe'}]);
+  assert.equal(unrelated.rows.length,2);
   assert.deepEqual(searchLibrary(library.rows,'chest'),[]);
 });
 

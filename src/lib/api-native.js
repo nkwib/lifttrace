@@ -1,4 +1,5 @@
-import { visibleName, groupNames, localeNames, aliasInput, aliasId, insertAlias, deleteAlias } from './catalog/names.js';
+import { normalizationQuery, normalizedRow } from './catalog/normalized.js';
+import { visibleName, groupNames, namedRow, aliasInput, aliasId, insertAlias, deleteAlias } from './catalog/names.js';
 import { wgerMetadata } from './catalog/wger-import.js';
 import { newUuid } from './workout-uuid.js';
 /**
@@ -319,15 +320,12 @@ async function nativeCatalog(rows, locale, search) {
   const ids = JSON.stringify(rows.map(r => r.id));
   const names = groupNames(await dbQuery(`SELECT * FROM catalog_names WHERE target_id IN (SELECT value FROM json_each(?))
     AND ${visibleName} ORDER BY id`,[ids,_owner()]));
-  const links = await dbQuery(`SELECT exercise_id,canonical_uuid FROM active_exercise_links
-    WHERE exercise_id IN (SELECT value FROM json_each(?))`,[ids]);
-  const identities = new Map(links.map(l => [l.exercise_id,l.canonical_uuid]));
+  const canonical = new Map((await dbQuery(normalizationQuery,[ids])).map(c => [c.exercise_id,c]));
   const needle = foldText(search);
   return rows.flatMap(r => {
     const all = names.get(r.id) || [];
     if (needle && !foldText(r.name).includes(needle) && !all.some(n => n.fold.includes(needle))) return [];
-    return [{..._exerciseFromRow(r), canonical_uuid:identities.get(r.id) ?? null,
-      names:localeNames(all,locale || globalThis.navigator?.language)}];
+    return [namedRow(normalizedRow(_exerciseFromRow(r),canonical.get(r.id)),all,locale || globalThis.navigator?.language)];
   });
 }
 

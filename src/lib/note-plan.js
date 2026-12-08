@@ -90,7 +90,7 @@ function indexOf(library) {
   ix = { exact: new Map(), byTokens: new Map(), aliasToks: [] };
   const push = (map, key, row) => { const l = map.get(key); if (!l) map.set(key, [row]); else if (!l.includes(row)) l.push(row); };
   for (const row of library.rows) {
-    const names = new Set([row.name, ...(row.names || []).map(n => typeof n === 'string' ? n : n?.text),
+    const names = new Set([row.name, ...(row.searchNames || []), ...(row.names || []).map(n => typeof n === 'string' ? n : n?.text),
       ...(row.aliases || []).map(n => typeof n === 'string' ? n : n?.text)].filter(Boolean));
     for (const name of names) {
       const f = fold(name);

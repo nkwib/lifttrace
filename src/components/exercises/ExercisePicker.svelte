@@ -27,7 +27,7 @@
   let flashes = new Map();
 
   onMount(() => {
-    LtApi.getExercises().then(rows => exercises = rows).finally(() => loading = false).catch(() => {});
+    LtApi.getExercises({locale:$locale}).then(rows => exercises = rows).finally(() => loading = false).catch(() => {});
     LtApi.getRecentWorkouts().then(rows => workouts = rows).catch(() => {});
     if (templateId) LtApi.getTemplate(templateId).then(t => templateEntries = t.exercises || []).catch(() => {});
     return () => flashes.forEach(clearTimeout);

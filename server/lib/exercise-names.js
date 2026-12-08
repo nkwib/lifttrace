@@ -1,3 +1,4 @@
+import { normalizationQuery, normalizedRow } from '../../src/lib/catalog/normalized.js';
 /**
  * Exercises saved by name only (the starter programs', #171) read as the
  * library exercise of that name, wherever a workout is read: history,
@@ -10,7 +11,7 @@ import { SOURCES } from '../exercise-sources/index.js';
 import { foldText } from './search-text.js';
 import { nameIndex, withNameIds } from './planned-workout.js';
 
-import { visibleName, groupNames, localeNames } from '../../src/lib/catalog/names.js';
+import { visibleName, groupNames, namedRow } from '../../src/lib/catalog/names.js';
 
 /**
  * The SQL that keeps an account's library to what GET /api/exercises lists:
@@ -75,9 +76,6 @@ export function catalogRows(rows, userId, locale) {
   const ids = JSON.stringify(rows.map(r => r.id));
   const names = groupNames(db.prepare(`SELECT * FROM catalog_names WHERE target_id IN (SELECT value FROM json_each(?))
     AND ${visibleName} ORDER BY id`).all(ids,userId));
-  const links = db.prepare(`SELECT exercise_id, canonical_uuid FROM active_exercise_links
-    WHERE exercise_id IN (SELECT value FROM json_each(?))`).all(ids);
-  const identities = new Map(links.map(l => [l.exercise_id,l.canonical_uuid]));
-  return rows.map(row => ({...row, canonical_uuid:identities.get(row.id) ?? null,
-    names:localeNames(names.get(row.id) || [],locale)}));
+  const canonical = new Map(db.prepare(normalizationQuery).all(ids).map(c => [c.exercise_id,c]));
+  return rows.map(row => namedRow(normalizedRow(row,canonical.get(row.id)),names.get(row.id) || [],locale));
 }

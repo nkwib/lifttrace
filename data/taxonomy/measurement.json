@@ -1,0 +1,39 @@
+{
+  "taxonomy_version": "v0",
+  "kind": "measurement",
+  "notes": "values map to the app set_type reps|time|distance (reps_and_time has no app equivalent yet; calories is not modelled).",
+  "items": [
+    {
+      "id": "reps",
+      "labels": {
+        "en": "Reps",
+        "it": "Ripetizioni"
+      },
+      "definition": "counted in repetitions"
+    },
+    {
+      "id": "time",
+      "labels": {
+        "en": "Time",
+        "it": "Tempo"
+      },
+      "definition": "held or timed (plank, wall sit, stretch hold, cardio by minutes)"
+    },
+    {
+      "id": "distance",
+      "labels": {
+        "en": "Distance",
+        "it": "Distanza"
+      },
+      "definition": "counted in distance (carry, sprint, row meters)"
+    },
+    {
+      "id": "reps_and_time",
+      "labels": {
+        "en": "Reps and time",
+        "it": "Ripetizioni e tempo"
+      },
+      "definition": "repetitions with a meaningful hold or tempo target per rep (isometric reps, 30 s on / off intervals counted as reps)"
+    }
+  ]
+}

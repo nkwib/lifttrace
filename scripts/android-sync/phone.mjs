@@ -93,7 +93,7 @@ const scenarios = {
     me();
     await syncNow();
     const tables = {};
-    for (const t of ['canonical_exercises','exercise_links','exercise_names','exercise_media']) {
+    for (const t of ['canonical_exercises','exercise_links','exercise_names','exercise_media','exercise_reviews']) {
       tables[t] = await q(`SELECT * FROM ${t} ORDER BY rowid`);
     }
     const { LtApiNative } = await import('../../src/lib/api-native.js');

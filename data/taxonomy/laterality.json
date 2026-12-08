@@ -1,0 +1,30 @@
+{
+  "taxonomy_version": "v0",
+  "kind": "laterality",
+  "items": [
+    {
+      "id": "bilateral",
+      "labels": {
+        "en": "Bilateral",
+        "it": "Bilaterale"
+      },
+      "definition": "both limbs work together at once, one load (barbell, machine bar) or two matched loads moved together"
+    },
+    {
+      "id": "unilateral",
+      "labels": {
+        "en": "Unilateral",
+        "it": "Unilaterale"
+      },
+      "definition": "one limb or side per set, repeat on the other side (single-arm, single-leg, per side)"
+    },
+    {
+      "id": "alternating",
+      "labels": {
+        "en": "Alternating",
+        "it": "Alternato"
+      },
+      "definition": "limbs take turns within the same set (alternating curl, walking lunge, mountain climber, alternating row)"
+    }
+  ]
+}

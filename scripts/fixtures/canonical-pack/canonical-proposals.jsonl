@@ -1,0 +1,1 @@
+{"proposal_id":"cano00001","status":"proposed","needs_human_review":true,"taxonomy_version":"v0","members":[{"source":"free-db","external_id":"Bench_A"},{"source":"exercisedb-oss","external_id":"oss-a"},{"source":"wger","external_id":42}],"confidence":"high","evidence":{"edges":[]}}

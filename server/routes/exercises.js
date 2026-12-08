@@ -54,7 +54,7 @@ router.get('/', wrap((req, res) => {
   const params = [];
 
   if (category) { sql += ' AND category = ?'; params.push(category); }
-  if (equipment) { sql += " AND fold(equipment) LIKE ?"; params.push(`%${foldText(equipment)}%`); }
+  if (equipment) { sql += " AND fold(COALESCE((SELECT c.equipment_norm FROM active_exercise_links l JOIN canonical_exercises c ON c.uuid=l.canonical_uuid WHERE l.exercise_id=exercises.id), equipment)) LIKE ?"; params.push(`%${foldText(equipment)}%`); }
   if (search) {
     sql += ` AND (fold(name) LIKE ? OR ${aliasMatch})`;
     const needle = `%${foldText(search)}%`;
