@@ -147,3 +147,25 @@ test('a pasted block with a guess cannot be added until it is answered; Skip blo
     assert(rows.every(r => !r.review), 'answered before it went in: no Check flag');
   } finally { await page.context().close(); }
 });
+
+test('a unit or a stray number: each answer gives its own entry', async () => {
+  const page = await openPage(server,client);
+  try {
+    const field = await openNote(page);
+    const line = async (text, question, answer) => {
+      await field.fill(text);
+      const ask = page.getByRole('group',{name:question});
+      await ask.getByRole('button',{name:answer,exact:true}).click();
+      await page.waitForFunction(() => !document.querySelector('.chip.amber'));
+      await field.press('Enter');
+      await page.waitForFunction(() => document.querySelector('textarea')?.value === '');
+    };
+    await line('Squat 3x10 60s', '“60s”: what do you mean?', '60 seconds');
+    await line('Squat 3x10 60s', '“60s”: what do you mean?', '60 kg');
+    await line('Squat 3x8 60 70', '“70”: what do you mean?', '70 reps');
+    await line('Squat 3x8 60 70', '“70”: what do you mean?', 'Not a number to log');
+    const rows = await logged(4);
+    const got = rows.map(r => [r.sets[0].weight || 0, r.sets[0].reps, r.notes || '']);
+    assert.deepEqual(got, [[0, 10, '60 s'], [60, 10, ''], [60, 70, ''], [60, 8, '']]);
+  } finally { await page.context().close(); }
+});
