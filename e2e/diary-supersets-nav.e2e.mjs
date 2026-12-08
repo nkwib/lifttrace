@@ -56,7 +56,7 @@ const poll = async (fn, label) => {
   for (let i = 0; i < 40; i++) { last = await fn(); if (last.ok) return last.value; await new Promise((r) => setTimeout(r, 150)); }
   return assert.fail(`${label}: ${JSON.stringify(last.value)}`);
 };
-const card = (page, name) => page.locator('.ex-card').filter({ hasText: name }).first();
+const card = (page, name) => page.locator('.ex-card, .ss-member').filter({ hasText: name }).first();
 const menuOf = (page, name) => card(page, name).getByRole('button', { name: 'More options' });
 const focusInfo = (page) => page.evaluate(() => {
   const a = document.activeElement;
