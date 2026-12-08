@@ -39,6 +39,7 @@ export const claimAnonymousData = db.transaction((userId, { soloProgram = true }
   for (const t of CLAIM_NULL) {
     db.prepare(`UPDATE ${t} SET user_id = ? WHERE user_id IS NULL`).run(userId);
   }
+  db.prepare("UPDATE exercise_names SET user_id=?, updated_at=datetime('now') WHERE user_id IS NULL AND scope='user'").run(userId);
   db.prepare('UPDATE programs SET created_by = ? WHERE created_by IS NULL').run(userId);
   db.prepare('UPDATE exercises SET created_by = ? WHERE created_by IS NULL AND is_global = 0').run(userId);
   // The program being followed (app_config without accounts) goes on being
@@ -136,6 +137,7 @@ export const anonymizeUserData = db.transaction((userId) => {
   for (const t of CLAIM_NULL) {
     db.prepare(`UPDATE ${t} SET user_id = NULL WHERE user_id = ?`).run(userId);
   }
+  db.prepare("UPDATE exercise_names SET user_id=NULL, updated_at=datetime('now') WHERE user_id=? AND scope='user'").run(userId);
   db.prepare('UPDATE programs SET created_by = NULL WHERE created_by = ?').run(userId);
   db.prepare('UPDATE exercises SET created_by = NULL WHERE created_by = ? AND is_global = 0').run(userId);
 });
@@ -212,7 +214,7 @@ const purgeAllUserData = db.transaction((userId) => {
 // no-op. It matters if a future path ever reaches purgeUserRows without
 // the helper: rows would still go, rather than surviving a deleted
 // account entirely.
-const NO_CASCADE_TABLES = ['cardio_log', 'workout_tombstones', 'oauth_state', 'body_stat_media', 'set_media', 'excused_days', 'sync_deletions'];
+const NO_CASCADE_TABLES = ['cardio_log', 'workout_tombstones', 'oauth_state', 'body_stat_media', 'set_media', 'excused_days', 'sync_deletions', 'exercise_names'];
 
 export const purgeUserRows = db.transaction((userId) => {
   for (const t of NO_CASCADE_TABLES) {

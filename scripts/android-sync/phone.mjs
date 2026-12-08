@@ -89,6 +89,17 @@ function _decodeTitle(v) {
 const me = () => localStorage.setItem('wl:userId', process.env.LT_PHONE_USER);
 
 const scenarios = {
+  async canonicalCatalog() {
+    me();
+    await syncNow();
+    const tables = {};
+    for (const t of ['canonical_exercises','exercise_links','exercise_names','exercise_media']) {
+      tables[t] = await q(`SELECT * FROM ${t} ORDER BY rowid`);
+    }
+    const { LtApiNative } = await import('../../src/lib/api-native.js');
+    const [row] = await LtApiNative.handle('GET','/api/exercises',null,{locale:'it',search:'panca'});
+    return {tables,row};
+  },
   // The trained-day rule's cases (scripts/fixtures/trained-day-cases.mjs,
   // issue #121) through the phone's own statistics, standalone: no server,
   // so api-native answers, on the same day the server test runs them.

@@ -1077,4 +1077,27 @@ test('excused days kept by Disconnect go back to the same account: changes, a re
   assert.deepEqual(out.phone, ['2026-08-11:illness:Still sick:clean', '2026-08-12:other:web, later:clean', '2026-08-13:appointment::clean']);
   assert.equal(out.queue, 0);
 });
+
+test('canonical catalog pull round-trips every column and searches native aliases', {skip,timeout:SCENARIO_MS}, async () => {
+  const srv = await startServer();
+  const db = new Database(srv.dbPath);
+  try {
+    db.exec(`
+      INSERT INTO exercises(id,name,source,is_global,external_id,license,license_author,license_url)
+        VALUES(14,'Press','wger',1,98,'CC0','Writer','lic');
+      INSERT INTO canonical_exercises VALUES('uuid','press','push','["bench"]','["bar"]','{}','bilateral','reps','yesterday',datetime('now'),NULL);
+      INSERT INTO exercise_links VALUES('uuid','wger','98',14,'rev',0.8,'owner',datetime('now'),NULL);
+      INSERT INTO exercise_names VALUES('alias',NULL,14,'it','Pànca','panca','alias','global',NULL,'catalog','Writer','CC0','lic','src',datetime('now'),NULL);
+      INSERT INTO exercise_media VALUES('media',14,'still','sample','wger','src','Artist','CC0','lic',1,'ok','checked',datetime('now'),NULL);
+    `);
+    const expected = {};
+    for (const t of ['canonical_exercises','exercise_links','exercise_names','exercise_media']) {
+      expected[t] = db.prepare(`SELECT * FROM ${t}`).all();
+    }
+    const out = await runPhone(srv,'canonicalCatalog');
+    assert.deepEqual(out.tables,expected);
+    assert.deepEqual([out.row.canonical_uuid,out.row.names[0].text,out.row.license,out.row.license_url,out.row.license_author],
+      ['uuid','Pànca','CC0','lic','Writer']);
+  } finally { db.close(); srv.stop(); }
+});
 });

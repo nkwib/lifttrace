@@ -33,3 +33,8 @@ export function groupNames(rows) {
   }
   return byExercise;
 }
+
+export function aliasId(owner, clientKey, generate) {
+  const key = typeof clientKey === 'string' && /^[a-z0-9-]{8,80}$/i.test(clientKey) ? clientKey : generate();
+  return `u${owner ?? 'solo'}.${key}`;
+}

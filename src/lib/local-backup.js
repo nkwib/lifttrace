@@ -1,3 +1,4 @@
+import { catalogTables } from './catalog/transfer.js';
 /**
  * local-backup.js — JSON snapshot of the local SQLite database + local
  * uploaded media, produced entirely on-device.
@@ -45,6 +46,7 @@ const TABLES = [
   'app_config',
   'ai_chat_history',
   'exercises',
+  ...catalogTables,
   'programs',
   'workout_templates',
   'program_assignments',
@@ -180,7 +182,11 @@ export async function importBackup(jsonOrText) {
   // Column names come from the file: keep only real columns of the table.
   const stmts = [];
   const counts = {};
-  for (const t of [...present].reverse()) stmts.push({ statement: `DELETE FROM ${t}`, values: [] });
+  // Older exports have no metadata. Replacing exercises invalidates aliases
+  // and media that reference the previous database's numeric exercise ids.
+  const cleared = new Set(present);
+  if (present.includes('exercises')) for (const table of catalogTables) cleared.add(table);
+  for (const t of [...cleared].reverse()) stmts.push({ statement: `DELETE FROM ${t}`, values: [] });
   for (const t of present) {
     const real = new Set((await dbQuery(`PRAGMA table_info(${t})`, [])).map(c => c.name));
     counts[t] = 0;

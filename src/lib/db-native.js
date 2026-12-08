@@ -13,6 +13,8 @@
  * snapshots; we diff client-side and replicate locally).
  */
 
+import { catalogSchema } from './catalog/schema.js';
+import { catalogTables } from './catalog/transfer.js';
 import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
 import { isNative } from './platform.js';
 
@@ -401,7 +403,9 @@ async function _createSchema(db) {
   // written — so every subsequent pull re-fetches the whole world but
   // hits the same throw again. Symptom: programs / exercises / templates
   // populated, workout_log + body_stats_log empty, sync_meta empty.
+  await db.execute(catalogSchema);
   const _alters = [
+    ...['license','license_url','license_author'].map(k => `ALTER TABLE exercises ADD COLUMN ${k} TEXT`),
     `ALTER TABLE program_assignments ADD COLUMN updated_at TEXT DEFAULT (datetime('now'))`,
     `ALTER TABLE program_assignments ADD COLUMN deleted_at TEXT`,
     `ALTER TABLE ai_chat_history     ADD COLUMN updated_at TEXT DEFAULT (datetime('now'))`,
@@ -720,7 +724,7 @@ export async function dbCountUnsynced() {
 /** Drop every row the phone holds for the account, the queue and the pull
  *  cursor, so the next sync fills it from the account now signed in.
  *  One-time markers in sync_meta (migrations) stay. */
-const CLEARED_TABLES = ['exercises', 'programs', 'workout_templates', 'program_assignments', 'workout_log',
+const CLEARED_TABLES = [...catalogTables, 'exercises', 'programs', 'workout_templates', 'program_assignments', 'workout_log',
   'workout_tombstones', 'body_stats_log', 'cardio_log', 'excused_days', 'coach_prescriptions', 'ai_chat_history',
   'user_settings', 'sync_queue', 'row_origin', 'id_remap', 'coach_messages'];
 export async function dbClearUserData() {

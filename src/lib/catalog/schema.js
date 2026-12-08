@@ -1,3 +1,5 @@
+import { catalogTables } from './transfer.js';
+
 export const catalogSchema = `
   CREATE TABLE IF NOT EXISTS canonical_exercises (
     uuid TEXT PRIMARY KEY NOT NULL, slug TEXT NOT NULL, movement TEXT, apparatus TEXT,
@@ -43,4 +45,5 @@ export const catalogSchema = `
     JOIN active_exercise_links target ON target.canonical_uuid=coalesce(n.canonical_uuid,origin.canonical_uuid)
     WHERE n.deleted_at IS NULL AND target.exercise_id IS NOT n.exercise_id
       AND (n.exercise_id IS NULL OR EXISTS (SELECT 1 FROM exercises e WHERE e.id=n.exercise_id AND e.deleted_at IS NULL));
+  ${catalogTables.map(t => `CREATE INDEX IF NOT EXISTS idx_${t}_updated ON ${t}(updated_at);`).join('\n')}
 `;

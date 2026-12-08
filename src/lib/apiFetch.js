@@ -290,13 +290,14 @@ export function needsServerNow(fullPath, method) {
 // again after its answer was lost makes one row (server/lib/create-keys.js).
 const _QUEUED_CREATE = /^\/api\/(programs|templates|exercises|cardio)$|^\/api\/trainer\/members\/\d+\/prescriptions$/;
 // The web app's offline layer makes its keys the same way (offline-edits.js).
+const aliasCreate = path => /^\/api\/exercises\/-?\d+\/aliases$/.test(path);
 const _clientKey = newClientKey;
 
 /** A request that makes a row: a program, program workout, exercise,
  *  cardio session, a coach's prescription, or a new workout session. */
 function _isCreate(method, fullPath, rawBody) {
   const path = String(fullPath).split('?')[0];
-  if (method === 'POST' && _QUEUED_CREATE.test(path)) return true;
+  if (method === 'POST' && (_QUEUED_CREATE.test(path) || aliasCreate(path))) return true;
   if (method === 'PUT' && /^\/api\/workout\/\d{4}-\d{2}-\d{2}$/.test(path)) {
     try { return !!JSON.parse(rawBody)?.new_session; } catch { return false; }
   }
@@ -330,7 +331,7 @@ async function _queueWrite(url, init, method, gen = accountGen()) {
     // the server keeps the newer edit of each field.
     const edit = await describeEdit(method, _stripBase(url), body).catch(() => null);
     const path = _stripBase(url).split('?')[0];
-    const isCreate = (method === 'POST' && _QUEUED_CREATE.test(path))
+    const isCreate = (method === 'POST' && (_QUEUED_CREATE.test(path) || aliasCreate(path)))
       || (method === 'PUT' && !!workoutDateOf(_stripBase(url)) && body && typeof body === 'object' && body.new_session);
     const sentBody = isCreate && body && typeof body === 'object' && !body.client_key ? { ...body, client_key: _clientKey() } : body;
     // Marked half-way until its row is noted on it: a sync leaves it alone
@@ -346,6 +347,7 @@ async function _queueWrite(url, init, method, gen = accountGen()) {
     try {
       const u = new URL(url, 'http://localhost');
       const query = Object.fromEntries(u.searchParams.entries());
+      if (aliasCreate(path)) body = sentBody;
       local = await (await _native()).handle(method, path, body, query);
     } catch {}
     if (local && typeof local === 'object' && !Array.isArray(local)) {

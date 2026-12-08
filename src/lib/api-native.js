@@ -1,3 +1,6 @@
+import { visibleName, groupNames, localeNames, aliasInput, aliasId, insertAlias, deleteAlias } from './catalog/names.js';
+import { wgerMetadata } from './catalog/wger-import.js';
+import { newUuid } from './workout-uuid.js';
 /**
  * api-native.js — Local SQLite-backed implementation of LiftTrace's HTTP API.
  *
@@ -311,12 +314,29 @@ const Settings = {
   },
 };
 
+async function nativeCatalog(rows, locale, search) {
+  if (!rows.length) return [];
+  const ids = JSON.stringify(rows.map(r => r.id));
+  const names = groupNames(await dbQuery(`SELECT * FROM catalog_names WHERE target_id IN (SELECT value FROM json_each(?))
+    AND ${visibleName} ORDER BY id`,[ids,_owner()]));
+  const links = await dbQuery(`SELECT exercise_id,canonical_uuid FROM active_exercise_links
+    WHERE exercise_id IN (SELECT value FROM json_each(?))`,[ids]);
+  const identities = new Map(links.map(l => [l.exercise_id,l.canonical_uuid]));
+  const needle = foldText(search);
+  return rows.flatMap(r => {
+    const all = names.get(r.id) || [];
+    if (needle && !foldText(r.name).includes(needle) && !all.some(n => n.fold.includes(needle))) return [];
+    return [{..._exerciseFromRow(r), canonical_uuid:identities.get(r.id) ?? null,
+      names:localeNames(all,locale || globalThis.navigator?.language)}];
+  });
+}
+
 const Exercises = {
   async list(params = {}) {
     const where = [`deleted_at IS NULL`];
     const args = [];
     if (params.category) { where.push(`LOWER(category) = LOWER(?)`); args.push(params.category); }
-    if (params.search)   { where.push(`LOWER(name) LIKE LOWER(?)`); args.push(`%${params.search}%`); }
+    if (getServerUrl() && _owner() != null) { where.push('(is_global=1 OR created_by=?)'); args.push(_owner()); }
     // A source or catalog switched off in Settings stays out of the library
     // and the picker, as it does on a server (server/routes/exercises.js).
     // The switch was saved here but never read, so it did nothing (#133).
@@ -332,18 +352,22 @@ const Exercises = {
       args.push(...sources);
     }
     const rows = await dbQuery(
-      `SELECT * FROM exercises WHERE ${where.join(' AND ')} ORDER BY name COLLATE NOCASE LIMIT 5000`,
+      `SELECT * FROM exercises WHERE ${where.join(' AND ')} ORDER BY name COLLATE NOCASE`,
       args
     );
-    return rows.map(_exerciseFromRow);
+    let result = await nativeCatalog(rows,params.locale,params.search);
+    if (params.equipment) result = result.filter(r => r.equipment.some(e => foldText(e).includes(foldText(params.equipment))));
+    const offIndex = Number(params.offset || 0), limit = Number(params.limit || 0);
+    if (![offIndex,limit].every(n => Number.isInteger(n) && n >= 0)) throw new Error('Invalid exercise limit or offset');
+    return result.slice(offIndex,limit ? offIndex+limit : undefined);
   },
-  async get(id) {
+  async get(id, locale) {
     // Intentionally does NOT filter deleted_at (mirrors server behavior,
     // #49). A tap on a Records row for an exercise the user has cleared
     // from their library should still resolve to that exercise's detail
     // page rather than a bare 404.
     const rows = await dbQuery(`SELECT * FROM exercises WHERE id = ?`, [id]);
-    return _exerciseFromRow(rows[0]);
+    return (await nativeCatalog(rows,locale))[0] || null;
   },
   async create(body) {
     // Same as the server: a trimmed name, and always the caller's own custom
@@ -489,6 +513,7 @@ const Exercises = {
         ? await dbQuery(`SELECT id, deleted_at FROM exercises WHERE source = ? AND external_id = ? LIMIT 1`, [sourceId, r.external_id])
         : await dbQuery(`SELECT id, deleted_at FROM exercises WHERE source = ? AND name = ? LIMIT 1`, [sourceId, r.name]);
       if (existsRow.length > 0) {
+        if (sourceId === 'wger') await dbExec(wgerMetadata(r,existsRow[0].id));
         if (existsRow[0].deleted_at) {
           await dbRun(
             `UPDATE exercises SET deleted_at = NULL, updated_at = ? WHERE id = ?`,
@@ -498,7 +523,7 @@ const Exercises = {
         }
         continue;
       }
-      await dbRun(
+      const inserted = await dbRun(
         `INSERT INTO exercises
          (name, category, primary_muscles, secondary_muscles, equipment,
           instructions, img_url, gif_url, video_url, external_id, source,
@@ -516,6 +541,7 @@ const Exercises = {
           _now(), _now(),
         ]
       );
+      if (sourceId === 'wger') await dbExec(wgerMetadata(r,inserted.lastId));
       count++;
     }
     count += resurrected;
@@ -1307,7 +1333,13 @@ const Cardio = {
 const _nameOnly = (ex) => ex && typeof ex === 'object' && (ex.exercise_id == null || ex.exercise_id === '') && ex.exercise_name;
 async function _linkNames(workouts) {
   if (!workouts.some(w => Array.isArray(w.exercises) && w.exercises.some(_nameOnly))) return workouts;
-  const index = nameIndex(await dbQuery(`SELECT id, name, is_global FROM exercises WHERE deleted_at IS NULL`, []), foldText);
+  const library = await Exercises.list();
+  const index = nameIndex(library,foldText);
+  const names = await dbQuery(`SELECT target_id AS id, text AS name, scope FROM catalog_names WHERE ${visibleName}
+    AND target_id IN (SELECT value FROM json_each(?))`,[_owner(),JSON.stringify(library.map(r => r.id))]);
+  for (const scope of ['global','user']) {
+    for (const [key,id] of nameIndex(names.filter(n => n.scope === scope),foldText)) index.set(key,id);
+  }
   for (const w of workouts) w.exercises = withNameIds(w.exercises, index, foldText);
   return workouts;
 }
@@ -1681,7 +1713,26 @@ async function handle(method, path, body, query) {
     if (id === 'sources' && sub === 'clear'  && m === 'POST')   return Exercises.sourcesClear(body?.source);
     if (id === 'sources')                                        Exercises.unsupported();
     if (id === 'sync-wger' && m === 'POST')                     return Exercises.sourcesImport('wger');
-    if (/^-?\d+$/.test(id) && m === 'GET')    return Exercises.get(Number(id));
+    if (/^-?\d+$/.test(id) && sub === 'aliases') {
+      if (m === 'DELETE') {
+        await dbRun(deleteAlias,[segs[4],Number(id),_owner()]);
+        return {ok:true};
+      }
+      if (m === 'POST') {
+        const alias = aliasInput(body);
+        if (!alias) throw new Error('Invalid alias');
+        const [exercise] = await dbQuery(`SELECT id FROM exercises WHERE id=? AND deleted_at IS NULL
+          AND (is_global=1 OR created_by IS ?)`,[Number(id),_owner()]);
+        if (!exercise) throw new Error('Exercise not found');
+        const [existing] = await dbQuery(`SELECT * FROM exercise_names WHERE exercise_id=? AND locale=? AND fold=?
+          AND scope='user' AND user_id IS ? AND deleted_at IS NULL`,[exercise.id,alias.locale,alias.fold,_owner()]);
+        if (existing) return existing;
+        const key = aliasId(_owner(),body.client_key,newUuid);
+        await dbRun(insertAlias,[key,exercise.id,alias.locale,alias.text,alias.fold,_owner()]);
+        return (await dbQuery('SELECT * FROM exercise_names WHERE id=?',[key]))[0];
+      }
+    }
+    if (/^-?\d+$/.test(id) && m === 'GET')    return Exercises.get(Number(id),query?.locale);
     if (/^-?\d+$/.test(id) && m === 'PUT')    return Exercises.update(Number(id), body || {});
     if (/^-?\d+$/.test(id) && m === 'DELETE') return Exercises.del(Number(id));
   }

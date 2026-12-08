@@ -107,6 +107,8 @@ export function writeOp(method, url, body) {
   match = path.match(/^\/api\/excused-days\/(\d{4}-\d{2}-\d{2})$/);
   if (match && (m === 'PUT' || m === 'DELETE')) return { kind: m === 'PUT' ? 'excused' : 'excused-delete', key: `excused:${match[1]}` };
 
+  if (/^\/api\/exercises\/-?\d+\/aliases$/.test(path) && m === 'POST') return {kind:'alias-create',key:null};
+  if (/^\/api\/exercises\/-?\d+\/aliases\/[^/]+$/.test(path) && m === 'DELETE') return {kind:'alias-delete',key:null};
   if (path === '/api/exercises' && m === 'POST') return { kind: 'exercise-create', key: null };
   match = path.match(/^\/api\/exercises\/(-?\d+)$/);
   if (match && (m === 'PUT' || m === 'DELETE')) {

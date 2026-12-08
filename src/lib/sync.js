@@ -1,3 +1,4 @@
+import { catalogTables, catalogReplace } from './catalog/transfer.js';
 /**
  * sync.js — Server-connected native mode sync.
  *
@@ -151,7 +152,7 @@ let _syncing = false;
 let _flushing = false;
 // Bumped when what a pull guarantees changes; a device on an older one
 // pulls everything again, once.
-const _PULL_SCHEME = '2';
+const _PULL_SCHEME = '3';
 
 // ── Whose data this is ───────────────────────────────────────────────────
 // The local copy, its queue included, belongs to one account on one server
@@ -540,6 +541,12 @@ async function _applyCoaching(pull) {
 
 async function _applyPull(pull, result, guard) {
   await _applyExercises(pull.exercises, result, guard);
+  for (const table of catalogTables) {
+    const rows = pull[table];
+    if (!rows?.length) continue;
+    await dbExec(rows.map(row => catalogReplace(table,row)));
+    result.tables.exercises += rows.length;
+  }
   await _applyPrograms(pull.programs, result, guard);
   await _applyTemplates(pull.workout_templates, result, guard);
   if (pull.solo_active !== undefined) await _applySoloActive(pull.solo_active, result, guard);
@@ -675,6 +682,8 @@ async function _remapStatements(maps) {
   if (has('workout_templates')) { ref('workout_log', 'template_id', 'workout_templates'); ref('coach_prescriptions', 'template_id', 'workout_templates'); }
   if (has('workout_log')) ref('workout_tombstones', 'workout_id', 'workout_log');
   if (has('exercises')) {
+    ref('exercise_names', 'exercise_id', 'exercises');
+
     for (const t of ['workout_log', 'workout_templates', 'coach_prescriptions']) {
       add(`UPDATE ${t} SET exercises = (
           SELECT json_group_array(CASE
@@ -1213,8 +1222,8 @@ async function _applyExercises(rows, result, guard = _NO_GUARD) {
          (id, name, category, primary_muscles, secondary_muscles, equipment,
           instructions, tips, img_url, gif_url, video_url,
           external_id, source, is_global, created_by, created_at, updated_at,
-          load_type, set_type, sync_state)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'clean')`,
+          license, license_url, license_author, load_type, set_type, sync_state)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'clean')`,
       [
         e.id, e.name, e.category || null,
         JSON.stringify(e.primary_muscles || []),
@@ -1230,6 +1239,7 @@ async function _applyExercises(rows, result, guard = _NO_GUARD) {
         // here is reset to its default on every pull. load_type used to be
         // missing, which silently cleared a library load type on Android
         // each sync; set_type (issue #89) would have gone the same way.
+        e.license ?? null, e.license_url ?? null, e.license_author ?? null,
         e.load_type ?? null,
         e.set_type ?? null,
       ]
@@ -2290,6 +2300,8 @@ async function _rekeyLocal(table, from, to) {
   } else if (table === 'workout_templates') {
     await dbRun(`UPDATE workout_log SET template_id = ? WHERE template_id = ?`, [to, from]);
   } else if (table === 'exercises') {
+    await dbRun('UPDATE exercise_names SET exercise_id=? WHERE exercise_id=?', [to,from]);
+
     for (const t of ['workout_log', 'workout_templates']) {
       for (const r of await dbQuery(`SELECT id, exercises FROM ${t} WHERE exercises LIKE ?`, [`%${from}%`])) {
         let list;

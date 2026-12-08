@@ -13,7 +13,7 @@ import { syncOf } from '../lib/sync-fields.js';
 import { resolveUploadSubdirPath, unlinkMediaFile } from '../lib/upload-paths.js';
 
 import { randomUUID } from 'node:crypto';
-import { aliasMatch, aliasInput, insertAlias, deleteAlias } from '../../src/lib/catalog/names.js';
+import { aliasMatch, aliasInput, aliasId, insertAlias, deleteAlias } from '../../src/lib/catalog/names.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -207,7 +207,9 @@ router.post('/:id/aliases', wrap((req, res) => {
   const existing = db.prepare(`SELECT * FROM exercise_names WHERE exercise_id=? AND locale=? AND fold=?
     AND scope='user' AND user_id IS ? AND deleted_at IS NULL`).get(exercise.id,alias.locale,alias.fold,owner);
   if (existing) return res.json(existing);
-  const id = randomUUID();
+  const id = aliasId(owner,req.body.client_key,randomUUID);
+  const prior = db.prepare("SELECT * FROM exercise_names WHERE id=? AND exercise_id=? AND scope='user' AND user_id IS ?").get(id,exercise.id,owner);
+  if (prior) return res.json(prior);
   db.prepare(insertAlias).run(id,exercise.id,alias.locale,alias.text,alias.fold,owner);
   res.status(201).json(db.prepare('SELECT * FROM exercise_names WHERE id=?').get(id));
 }));
