@@ -28,7 +28,7 @@ const SERVER_SETTINGS = new Set([
   'pageBanners', 'bannerStyle', 'bannerAnimation',
   // NutriTrace federation — workout calorie sync (Phase 2)
   'ntInstanceUrl', 'ntInstanceToken', 'ntFederationEnabled', 'ntConnectionVerified',
-  'screenKeepAwake', 'goalCelebrations', 'autoFillLastWeights', 'showCompletionSummary', 'favoriteExercises', 'customEquipment',
+  'screenKeepAwake', 'goalCelebrations', 'autoFillLastWeights', 'showCompletionSummary', 'favoriteExercises', 'customEquipment', 'exerciseAliases', 'noteDialect',
   'exerciseReorderMethod', 'autoCollapseCompleted', 'autoNameWorkouts', 'confirmExerciseRemoval',
   'autoGenerateWarmups', 'trackRpe', 'effortScale', 'showPlateSplit',
   'radioStations',
@@ -337,6 +337,13 @@ export const goalCelebrations = createSettingStore('goalCelebrations', true);
 export const autoFillLastWeights = createSettingStore('autoFillLastWeights', true);
 export const showCompletionSummary = createSettingStore('showCompletionSummary', true);
 export const favoriteExercises = createSettingStore('favoriteExercises', []);
+// What the user calls an exercise in the Note tab: { [exerciseId]: [folded text] }.
+// Keyed by exercise id so it follows an exercise to its server id like the other
+// per-exercise settings. TODO: move to exercise_names when feat/exercise-canonical lands.
+export const exerciseAliases = createSettingStore('exerciseAliases', {});
+// What a shorthand means to this user, as the parser's options.dialect wants it:
+// { asap: 'amrap', 'last set': 'last_set_failure', ... }.
+export const noteDialect = createSettingStore('noteDialect', {});
 // User-defined equipment names (Slackboard, Sandbag, etc.) that show up
 // alongside the six normalized buckets in the Exercises filter row and
 // in the ExerciseEditor equipment picker. Synced via SERVER_SETTINGS so

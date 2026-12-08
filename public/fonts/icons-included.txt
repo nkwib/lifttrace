@@ -167,6 +167,7 @@ expand
 expand_less
 expand_more
 explicit
+extension
 face
 falling
 favorite
@@ -338,7 +339,6 @@ photo_library
 piano
 pill
 pin
-pip
 place
 play_arrow
 play_circle
@@ -460,6 +460,7 @@ straighten
 strategy
 stream
 style
+subdirectory_arrow_right
 supervisor_account
 support
 swap_horiz
@@ -493,6 +494,7 @@ transform
 translate
 travel
 travel_explore
+trending_down
 trending_up
 trip
 troubleshoot

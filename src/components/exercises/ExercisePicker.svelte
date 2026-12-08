@@ -1,5 +1,5 @@
 <script>
-  import { createEventDispatcher, onMount, tick } from 'svelte';
+  import { createEventDispatcher, onMount } from 'svelte';
   import { _, locale } from 'svelte-i18n';
   import { LtApi } from '../../lib/api.js';
   import { favoriteExercises, weightUnit } from '../../stores/settings.js';
@@ -13,10 +13,12 @@
   import ExerciseInfo from './ExerciseInfo.svelte';
   import ExerciseEditor from './ExerciseEditor.svelte';
   import PickerRow from './PickerRow.svelte';
+  import NoteTab from './NoteTab.svelte';
 
-  export let templateId = null, programEntries = [], initialText = '';
+  // notes: false hides the Note tab (replace and add-to-superset take exactly one exercise).
+  export let templateId = null, programEntries = [], initialText = '', notes = true;
   const dispatch = createEventDispatcher();
-  let tab = initialText ? 'notes' : 'find', note = initialText, textarea;
+  let tab = initialText && notes ? 'notes' : 'find';
   let exercises = [], workouts = [], templateEntries = [], loading = true;
   let search = '', category = '', equipment = '', limit = 50;
   let creatorOpen = false, creatorPrefill = '', detailsOpen = false, selected = null, history = [];
@@ -26,13 +28,19 @@
     LtApi.getExercises().then(rows => exercises = rows).finally(() => loading = false).catch(() => {});
     LtApi.getRecentWorkouts().then(rows => workouts = rows).catch(() => {});
     if (templateId) LtApi.getTemplate(templateId).then(t => templateEntries = t.exercises || []).catch(() => {});
-    if (initialText) textarea?.focus();
     return () => flashes.forEach(clearTimeout);
   });
 
-  async function activate(value) {
-    tab = value;
-    if (tab === 'notes') { await tick(); textarea?.focus(); }
+  const activate = (value) => tab = value;
+  function planAdded(e) {
+    for (const entry of e.detail) {
+      const row = library.byId.get(String(entry.exercise_id));
+      if (!row) continue;
+      clearTimeout(flashes.get(row.id));
+      flashes.set(row.id, setTimeout(() => { flashes.delete(row.id); flashes = flashes; }, 1400));
+    }
+    flashes = flashes;
+    dispatch('addplan', e.detail);
   }
   function select(ex) {
     clearTimeout(flashes.get(ex.id));
@@ -68,6 +76,7 @@
 </script>
 
 <div class="picker">
+  {#if notes}
   <div class="tabs">
     {#each ['find','notes'] as mode}
       <button aria-pressed={tab === mode} on:click={() => activate(mode)}>
@@ -75,7 +84,8 @@
       </button>
     {/each}
   </div>
-  {#if tab === 'find'}
+  {/if}
+  {#if tab === 'find' || !notes}
     <label class="field"><span class="material-symbols-rounded" aria-hidden="true">search</span>
       <input type="search" bind:value={search} aria-label={$_('exercise_picker.find')} placeholder={$_('exercises_page.search_placeholder')} />
     </label>
@@ -123,7 +133,7 @@
       {/if}
     </div>
   {:else}
-    <textarea bind:this={textarea} bind:value={note} aria-label={$_('exercise_picker.notes')} placeholder={$_('exercise_picker.note_hint')}></textarea>
+    <NoteTab {library} unit={$weightUnit === 'kg' ? 'kg' : 'lbs'} {initialText} on:add={planAdded} on:created={e => exercises = [...exercises, e.detail]} />
   {/if}
 </div>
 <ExerciseInfoSheet bind:open={detailsOpen} exercise={selected} showAddButton on:add={e => select(e.detail)} />

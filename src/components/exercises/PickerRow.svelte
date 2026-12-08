@@ -15,7 +15,7 @@
 </div>
 <style>
   .exercise-row { display:flex; background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-md); margin-bottom:6px; }
-  .exercise-row.added { border-color:var(--success); background:var(--success-dim); }
+  .exercise-row.added { border-color:var(--success); background:color-mix(in srgb, var(--success) 14%, transparent); }
   button { background:transparent; color:var(--text-1); border:0; cursor:pointer; }
   .exercise-tap { flex:1; min-width:0; display:flex; align-items:center; gap:9px; text-align:left; padding:6px 4px 6px 10px; }
   .text { flex:1; min-width:0; display:grid; }

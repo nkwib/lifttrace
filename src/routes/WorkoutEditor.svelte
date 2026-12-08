@@ -597,6 +597,18 @@
     }
   }
 
+  // Exercises typed or pasted in the picker's Note tab become program targets: a
+  // program holds targets, not sets, so the sets of the plan become target_sets
+  // (drop sets are not counted) and the first set gives the weight.
+  function addPlanned(entries) {
+    const planned = (entries || []).map(({ sets, ...rest }) => {
+      const working = (sets || []).filter(s => !s.drop);
+      const first = working[0];
+      return { ...rest, sets: [], target_sets: working.length || 1, target_weight: first?.weight ? String(first.weight) : '' };
+    });
+    if (planned.length) template.exercises = [...exercises, ...planned];
+  }
+
   function updateExercise(idx, field, value) {
     const updated = [...exercises];
     updated[idx] = { ...updated[idx], [field]: value };
@@ -1214,7 +1226,7 @@
 
 <!-- Exercise picker -->
 <Sheet title={$_('diary_extra.add_exercise_action')} open={showPicker} wide on:close={() => { showPicker = false; addingToSsId = null; replacingIdx = null; }} height="full">
-  <ExercisePicker programEntries={exercises} on:select={e => addExercise(e.detail)} />
+  <ExercisePicker programEntries={exercises} notes={replacingIdx == null && !addingToSsId} on:select={e => addExercise(e.detail)} on:addplan={e => addPlanned(e.detail)} />
 </Sheet>
 
 <!-- One Load Type chooser for every row: it is portaled to <body> and

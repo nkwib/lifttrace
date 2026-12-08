@@ -61,8 +61,11 @@ test('search matches muscles, multi-token, tolerant of bad muscle data', () => {
   assert.deepEqual(ids(''), [1, 2, 3, 4]);
 });
 
-test('ExercisePicker shares matchesSearch', () => {
+// The picker's Cerca tab is names only (owner decision Q1 C), so it no longer shares the
+// Exercises page's muscle-aware matchesSearch: it searches names, aliases and translations
+// through picker-library.js (scripts/picker-library.test.js), folded the same way.
+test('ExercisePicker searches names through picker-library', () => {
   const s = readFileSync(new URL('../src/components/exercises/ExercisePicker.svelte', import.meta.url), 'utf8');
-  assert.match(s, /matchesSearch\(exercises, ex, _q\)/);
+  assert.match(s, /searchLibrary\(library\.rows, search\)/);
   assert.match(s, /foldText\(search/);
 });

@@ -1708,6 +1708,12 @@
     await saveWorkout($currentDate, { ...($todayLog || {}), exercises: updated });
   }
 
+  // Exercises typed or pasted in the picker's Note tab: planned, nothing logged as done.
+  async function addPlanned(entries) {
+    if (!entries?.length) return;
+    await saveWorkout($currentDate, { ...($todayLog || {}), exercises: [...exercises, ...entries] });
+  }
+
   function openSupersetPicker(supersetId) {
     pickerTargetSupersetId = supersetId;
     showPicker = true;
@@ -3496,7 +3502,7 @@
 
   <!-- Exercise picker -->
   <Sheet title={$_('diary_extra.add_exercise_action')} open={showPicker} on:close={() => { showPicker = false; replacingIdx = null; pickerTargetSupersetId = null; }} height="full" wide>
-    <ExercisePicker templateId={$todayLog?.template_id} on:select={e => addExercise(e.detail)} />
+    <ExercisePicker templateId={$todayLog?.template_id} notes={replacingIdx == null && pickerTargetSupersetId == null} on:select={e => addExercise(e.detail)} on:addplan={e => addPlanned(e.detail)} />
   </Sheet>
 
   <SmartLogModal
