@@ -11,6 +11,8 @@
    * page and the ExerciseInfoSheet bottom-sheet preview. Takes an
    * exercise object and optionally a personal-record/history block.
    */
+  import PickerMedia from './PickerMedia.svelte';
+  export let picker = false;
   export let exercise = null;
   export let pr = null;          // { weight, date, unit } or { label, sub?, date }, or null
   export let history = null;     // [{ date, sets: [...] }] or null
@@ -41,33 +43,38 @@
 
 {#if exercise}
   <!-- Media -->
-  {#if exercise.video_url}
+  {#if picker && (exercise.img_url || exercise.gif_url)}
+    <PickerMedia {exercise} large />
+  {:else if exercise.video_url}
     <div class="media-card">
       {#if /youtube\.com|youtu\.be/.test(exercise.video_url)}
         <iframe class="media-video" src={exercise.video_url.replace('watch?v=', 'embed/')} title="Demo" allowfullscreen frameborder="0"></iframe>
       {:else}
         <video class="media-video" src={resolveAssetUrl(exercise.video_url)} poster={resolveAssetUrl(exercise.img_url || exercise.gif_url) || undefined} controls playsinline></video>
       {/if}
-      {#if exercise.source}<span class="media-source">via {exercise.source}</span>{/if}
+      {#if !picker && exercise.source}<span class="media-source">via {exercise.source}</span>{/if}
     </div>
   {:else if exercise.gif_url && exercise.img_url && exercise.gif_url !== exercise.img_url && /\.(jpg|jpeg|png|webp)$/i.test(exercise.gif_url) && !$failedMedia.has(exercise.gif_url) && !$failedMedia.has(exercise.img_url)}
     <div class="media-card swap">
       <img class="swap-img frame-a" src={resolveAssetUrl(exercise.img_url)} alt="Start position" on:error={() => mediaFailed(exercise.img_url)} />
       <img class="swap-img frame-b" src={resolveAssetUrl(exercise.gif_url)} alt="End position" on:error={() => mediaFailed(exercise.gif_url)} />
-      {#if exercise.source}<span class="media-source">via {exercise.source}</span>{/if}
+      {#if !picker && exercise.source}<span class="media-source">via {exercise.source}</span>{/if}
     </div>
   {:else if exercise.gif_url && !$failedMedia.has(exercise.gif_url)}
     <div class="media-card">
       <img class="media-img" src={resolveAssetUrl(exercise.gif_url)} alt={exercise.name} on:error={() => mediaFailed(exercise.gif_url)} />
-      {#if exercise.source}<span class="media-source">via {exercise.source}</span>{/if}
+      {#if !picker && exercise.source}<span class="media-source">via {exercise.source}</span>{/if}
     </div>
   {:else if exercise.img_url && !$failedMedia.has(exercise.img_url)}
     <div class="media-card">
       <img class="media-img" src={resolveAssetUrl(exercise.img_url)} alt={exercise.name} on:error={() => mediaFailed(exercise.img_url)} />
-      {#if exercise.source}<span class="media-source">via {exercise.source}</span>{/if}
+      {#if !picker && exercise.source}<span class="media-source">via {exercise.source}</span>{/if}
     </div>
   {/if}
 
+  {#if picker && (exercise.credit || exercise.author || exercise.license)}
+    <small>{[exercise.credit || exercise.author, exercise.license].filter(Boolean).join(' · ')}</small>
+  {/if}
   <!-- Category & Equipment -->
   <div class="info-row">
     {#if exercise.category}

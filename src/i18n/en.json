@@ -1060,8 +1060,20 @@
     "calories_tip_rough":    "Rough estimate based on set count, add a duration for a better number"
   },
   "exercise_picker": {
-    "already_added": "Already added this session",
-    "view_details":  "View details"
+    "no_match": "No exercises match.",
+    "find": "Find",
+    "notes": "Notes",
+    "recent": "Recent",
+    "favorites": "Favorites",
+    "program": "From program",
+    "library": "Library",
+    "results": "Results",
+    "all": "All",
+    "more": "Show more",
+    "create": "Create “{name}”",
+    "note_hint": "Type or paste your workout",
+    "view_details": "Details for {name}",
+    "already_added": "Already added this session"
   },
   "exercise_detail": {
     "share_json": "Share exercise as JSON",

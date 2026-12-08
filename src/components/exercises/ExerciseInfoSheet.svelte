@@ -78,7 +78,7 @@
     {#if loading}
       <div class="loading">{$_('common.loading')}</div>
     {:else if loaded}
-      <ExerciseInfo exercise={loaded} {pr} {history} />
+      <ExerciseInfo exercise={loaded} picker={showAddButton} {pr} {history} />
       {#if showAddButton}
         <button class="btn btn-primary add-btn" on:click={onAdd}>
           <span class="material-symbols-rounded" aria-hidden="true">add_circle</span>

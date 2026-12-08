@@ -1,4 +1,20 @@
 {
+  "exercise_picker": {
+    "no_match": "Nessun esercizio corrisponde.",
+    "find": "Cerca",
+    "notes": "Note",
+    "recent": "Recenti",
+    "favorites": "Preferiti",
+    "program": "Dal programma",
+    "library": "Libreria",
+    "results": "Risultati",
+    "all": "Tutti",
+    "more": "Mostra altri",
+    "create": "Crea «{name}»",
+    "note_hint": "Scrivi o incolla il tuo allenamento",
+    "view_details": "Dettagli di {name}",
+    "already_added": "Già aggiunto alla sessione"
+  },
   "nav": {
     "diary": "Diario",
     "exercises": "Esercizi",

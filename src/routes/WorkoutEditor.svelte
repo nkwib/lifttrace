@@ -1213,8 +1213,8 @@
 </div>
 
 <!-- Exercise picker -->
-<Sheet open={showPicker} wide on:close={() => { showPicker = false; addingToSsId = null; replacingIdx = null; }} height="full">
-  <ExercisePicker on:select={e => addExercise(e.detail)} />
+<Sheet title={$_('diary_extra.add_exercise_action')} open={showPicker} wide on:close={() => { showPicker = false; addingToSsId = null; replacingIdx = null; }} height="full">
+  <ExercisePicker programEntries={exercises} on:select={e => addExercise(e.detail)} />
 </Sheet>
 
 <!-- One Load Type chooser for every row: it is portaled to <body> and
