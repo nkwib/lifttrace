@@ -142,23 +142,6 @@ export function setReps(set) {
   return sideReps(set.reps_l, set.reps_r) ?? set.reps;
 }
 
-/**
- * The weight to try today when every set last session reached the target
- * reps: the heaviest of them plus one step (2.5 kg or 5 lbs). Null when
- * there is nothing to suggest.
- */
-export function progressionFor(exercise, lastSets, unit) {
-  if (!lastSets || !exercise?.target_reps) return null;
-  const tgtReps = parseInt(String(exercise.target_reps).split(/[-\u2013]/)[0]);
-  if (!Number.isFinite(tgtReps)) return null;
-  const hitAll = lastSets.length > 0 && lastSets.every(s => (parseInt(setReps(s)) || 0) >= tgtReps);
-  if (!hitAll) return null;
-  const lastWeight = Math.max(...lastSets.map(s => parseFloat(s.weight) || 0));
-  if (!lastWeight) return null;
-  const step = unit === 'kg' ? 2.5 : 5;
-  return { weight: lastWeight + step, step };
-}
-
 /** The set "Add Set" appends: the last one's amounts, not done. */
 export function setAfter(sets) {
   const lastSet = (sets || [])[(sets || []).length - 1] || { reps: 0, weight: 0 };

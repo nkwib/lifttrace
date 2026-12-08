@@ -25,8 +25,9 @@
   import { resolveAssetUrl } from '../../lib/platform.js';
   import {
     resolveLoadType, resolveSetType, rowShape, distanceUnitOf, fmtSetLabel, fmtSetDuration, parseDuration,
-    lastCompletedSession, generateWarmupSets, volumeDelta, withSetUpdated, holdSides, progressionFor,
+    lastCompletedSession, generateWarmupSets, volumeDelta, withSetUpdated, holdSides, setReps,
   } from '../../lib/workout.js';
+  import { nextTarget } from '../../lib/progression.js';
   import { supersetRounds, withRoundAdded, memberLetters } from '../../lib/supersetRounds.js';
   import { exerciseLoadTypes, exerciseSetTypes, exerciseDistanceUnits } from '../../stores/settings.js';
   import { holdTimer, holdResult, startHold, stopHold, consumeHoldResult, holdMatches } from '../../stores/holdTimer.js';
@@ -138,6 +139,23 @@
     for (const ex of exercises) if (ex.exercise_id != null) loadLast(ex.exercise_id, date);
   }, ['workouts']));
 
+  // Library equipment per member, read once per exercise id like ExerciseCard
+  // does, so the step matches its equipment. The suggestion waits for the
+  // lookup (no jump from a flat step); a failed lookup keeps the flat step.
+  let equipById = {};
+  const _equipAsked = new Set();
+  async function loadEquipment(id) {
+    try {
+      const row = await LtApi.getExercise(id);
+      equipById = { ...equipById, [id]: Array.isArray(row?.equipment) ? row.equipment : [] };
+    } catch { equipById = { ...equipById, [id]: [] }; }
+  }
+  $: if (!isSingle) {
+    for (const ex of exercises) {
+      if (ex.exercise_id != null && !_equipAsked.has(ex.exercise_id)) { _equipAsked.add(ex.exercise_id); loadEquipment(ex.exercise_id); }
+    }
+  }
+
   // ── Each member, as its ExerciseCard would read it ───────────────────
   $: members = exercises.map((ex, m) => {
     const last = ex.exercise_id != null ? lastSessions[_lastKey(ex.exercise_id, date)] || null : null;
@@ -159,7 +177,14 @@
       // has nothing left to warm up for.
       canWarmUp: !notReps && !sets.some(s => s.warmup) && workingWeight > 0 && !working.some(s => s.completed),
       workingWeight,
-      progression: notReps ? null : progressionFor(ex, last?.sets, unit),
+      progression: (notReps || !last || (ex.exercise_id != null && equipById[ex.exercise_id] === undefined)) ? null : nextTarget({
+        targetReps: ex.target_reps,
+        lastSets: last.sets,
+        unit,
+        equipment: (equipById[ex.exercise_id] || []).join(' '),
+        loadType,
+        repsOf: setReps,
+      }),
       volumePct: cmp ? cmp.pct : null,
       volumePartial: !!cmp?.partial,
     };
@@ -462,9 +487,9 @@
                   {#if mb.setType === 'distance' && mb.ex.target_distance}<span class="target-chip">{mb.ex.target_distance} {mb.distanceUnit}</span>{/if}
                   {#if mb.setType === 'calories' && mb.ex.target_calories}<span class="target-chip">{mb.ex.target_calories} cal</span>{/if}
                   {#if mb.progression}
-                    <span class="progression-chip" title="Last session hit target reps — try going up">
+                    <span class="progression-chip" title={$_(mb.progression.reasonKey, { values: mb.progression.values })}>
                       <span class="material-symbols-rounded" aria-hidden="true">trending_up</span>
-                      Try {mb.progression.weight} ({unit === 'kg' ? '+2.5' : '+5'})
+                      {$_('diary.progression.chip', { values: { weight: mb.progression.weight, step: mb.progression.step } })}
                     </span>
                   {/if}
                   {#if mb.volumePct !== null && mb.volumePct !== 0}

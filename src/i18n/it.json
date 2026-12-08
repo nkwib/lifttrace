@@ -163,6 +163,11 @@
   },
   "routes": {
     "diary": {
+    "progression": {
+      "chip": "Prova {weight} (+{step})",
+      "reason_range": "Ultima volta hai fatto {reps} ripetizioni su ogni serie, il massimo del tuo range. Prova a salire.",
+      "reason_target": "Ultima volta hai fatto {reps} ripetizioni su ogni serie. Prova a salire."
+    },
       "title": "Diario"
     },
     "exercises": {
