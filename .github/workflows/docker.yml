@@ -13,6 +13,8 @@ on:
 
 jobs:
   build:
+    # Publishes to upstream's registries with upstream's secrets; forks skip it.
+    if: github.repository == 'TraceApps/lifttrace'
     runs-on: ubuntu-latest
     permissions:
       contents: read
