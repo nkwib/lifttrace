@@ -31,4 +31,16 @@ export const catalogSchema = `
     updated_at TEXT NOT NULL DEFAULT (datetime('now')), deleted_at TEXT
   );
   CREATE INDEX IF NOT EXISTS idx_media_exercise ON exercise_media(exercise_id);
+  CREATE VIEW IF NOT EXISTS active_exercise_links AS
+    SELECT l.* FROM exercise_links l JOIN canonical_exercises c ON c.uuid=l.canonical_uuid
+    WHERE l.deleted_at IS NULL AND c.deleted_at IS NULL;
+  CREATE VIEW IF NOT EXISTS catalog_names AS
+    SELECT n.exercise_id AS target_id, n.* FROM exercise_names n
+    WHERE n.deleted_at IS NULL AND n.exercise_id IS NOT NULL
+    UNION ALL
+    SELECT target.exercise_id AS target_id, n.* FROM exercise_names n
+    LEFT JOIN active_exercise_links origin ON origin.exercise_id=n.exercise_id
+    JOIN active_exercise_links target ON target.canonical_uuid=coalesce(n.canonical_uuid,origin.canonical_uuid)
+    WHERE n.deleted_at IS NULL AND target.exercise_id IS NOT n.exercise_id
+      AND (n.exercise_id IS NULL OR EXISTS (SELECT 1 FROM exercises e WHERE e.id=n.exercise_id AND e.deleted_at IS NULL));
 `;

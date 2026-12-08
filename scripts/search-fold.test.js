@@ -100,9 +100,9 @@ test('the SQL fold() function makes LIKE accent-insensitive', async (t) => {
 });
 
 test('the server search queries all go through fold()', () => {
-  assert.match(read('../server/routes/exercises.js'), /AND fold\(name\) LIKE \?/);
-  assert.match(read('../server/lib/mcp/tools/search-exercises.js'), /AND fold\(name\) LIKE \?/);
-  assert.match(read('../server/lib/mcp/tools/get-exercise-progress.js'), /AND fold\(name\) LIKE \?/);
+  assert.match(read('../server/routes/exercises.js'), /AND \(?fold\(name\) LIKE \?/);
+  assert.match(read('../server/lib/mcp/tools/search-exercises.js'), /AND \(?fold\(name\) LIKE \?/);
+  assert.match(read('../server/lib/mcp/tools/get-exercise-progress.js'), /AND \(?fold\(name\) LIKE \?/);
   assert.match(read('../server/db.js'), /db\.function\('fold'/);
 });
 

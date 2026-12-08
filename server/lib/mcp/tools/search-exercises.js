@@ -7,6 +7,7 @@
  * picker UI applies — a niche display preference, not a correctness
  * concern for an agent trying to find an exercise_id to log against.
  */
+import { aliasMatch } from '../../../../src/lib/catalog/names.js';
 import { z } from 'zod';
 import db from '../../../db.js';
 import { toolResult, clampLimit } from '../_util.js';
@@ -23,9 +24,9 @@ export function searchExercisesCore(userId, { query, limit } = {}) {
   const folded = foldText(query);
   const rows = db.prepare(
     `SELECT id, name, category, equipment, load_type, set_type FROM exercises
-      WHERE deleted_at IS NULL AND fold(name) LIKE ? AND (is_global = 1 OR created_by = ?)
+      WHERE deleted_at IS NULL AND (fold(name) LIKE ? OR ${aliasMatch}) AND (is_global = 1 OR created_by = ?)
       ORDER BY (fold(name) = ?) DESC, (fold(name) LIKE ?) DESC, name ASC, id ASC LIMIT ?`
-  ).all(`%${folded}%`, userId, folded, `${folded}%`, n);
+  ).all(`%${folded}%`, userId, `%${folded}%`, userId, folded, `${folded}%`, n);
   const exercises = rows.map(r => ({
     exercise_id: r.id,
     name: r.name,

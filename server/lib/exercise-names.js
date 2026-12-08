@@ -10,6 +10,8 @@ import { SOURCES } from '../exercise-sources/index.js';
 import { foldText } from './search-text.js';
 import { nameIndex, withNameIds } from './planned-workout.js';
 
+import { visibleName, groupNames, localeNames } from '../../src/lib/catalog/names.js';
+
 /**
  * The SQL that keeps an account's library to what GET /api/exercises lists:
  * global or its own, no catalog it turned off. Appended to a WHERE.
@@ -42,7 +44,14 @@ export function visibleExercisesSql(userId) {
 /** The account's name index (nameIndex). */
 export function libraryNameIndex(userId) {
   const { sql, params } = visibleExercisesSql(userId);
-  return nameIndex(db.prepare(`SELECT id, name, is_global FROM exercises WHERE deleted_at IS NULL${sql}`).all(...params), foldText);
+  const rows = db.prepare(`SELECT id, name, is_global FROM exercises WHERE deleted_at IS NULL${sql}`).all(...params);
+  const index = nameIndex(rows, foldText);
+  const aliases = db.prepare(`SELECT target_id AS id, text AS name, scope FROM catalog_names
+    WHERE ${visibleName} AND target_id IN (SELECT id FROM exercises WHERE deleted_at IS NULL${sql})`).all(userId,...params);
+  for (const scope of ['global', 'user']) {
+    for (const [key,id] of nameIndex(aliases.filter(a => a.scope === scope),foldText)) index.set(key,id);
+  }
+  return index;
 }
 
 const _nameOnly = (ex) => ex && typeof ex === 'object' && (ex.exercise_id == null || ex.exercise_id === '') && ex.exercise_name;
@@ -59,4 +68,16 @@ export function linkRowNames(rows, userId) {
     r.exercises = withNameIds(r.exercises, index, foldText);
   }
   return rows;
+}
+
+export function catalogRows(rows, userId, locale) {
+  if (!rows.length) return [];
+  const ids = JSON.stringify(rows.map(r => r.id));
+  const names = groupNames(db.prepare(`SELECT * FROM catalog_names WHERE target_id IN (SELECT value FROM json_each(?))
+    AND ${visibleName} ORDER BY id`).all(ids,userId));
+  const links = db.prepare(`SELECT exercise_id, canonical_uuid FROM active_exercise_links
+    WHERE exercise_id IN (SELECT value FROM json_each(?))`).all(ids);
+  const identities = new Map(links.map(l => [l.exercise_id,l.canonical_uuid]));
+  return rows.map(row => ({...row, canonical_uuid:identities.get(row.id) ?? null,
+    names:localeNames(names.get(row.id) || [],locale)}));
 }

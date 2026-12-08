@@ -3,7 +3,7 @@ import { localizeDataUrl } from '../lib/image-localizer.js';
 import db from '../db.js';
 import { wrap } from '../logger.js';
 import { requireAuth, uid, userMgmtActive } from '../middleware/auth.js';
-import { visibleExercisesSql } from '../lib/exercise-names.js';
+import { visibleExercisesSql, catalogRows } from '../lib/exercise-names.js';
 import { canChangeExercise } from '../lib/exercise-owner.js';
 import { exerciseUsable } from '../lib/program-access.js';
 import { foldText } from '../lib/search-text.js';
@@ -11,6 +11,9 @@ import { answerGone, createdBefore, rememberCreated, rowForKey } from '../lib/cr
 import { applyToBody, deleteLoses, refuseDelete, createdTimes } from '../lib/newer-wins.js';
 import { syncOf } from '../lib/sync-fields.js';
 import { resolveUploadSubdirPath, unlinkMediaFile } from '../lib/upload-paths.js';
+
+import { randomUUID } from 'node:crypto';
+import { aliasMatch, aliasInput, insertAlias, deleteAlias } from '../../src/lib/catalog/names.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -52,7 +55,11 @@ router.get('/', wrap((req, res) => {
 
   if (category) { sql += ' AND category = ?'; params.push(category); }
   if (equipment) { sql += " AND fold(equipment) LIKE ?"; params.push(`%${foldText(equipment)}%`); }
-  if (search) { sql += ' AND fold(name) LIKE ?'; params.push(`%${foldText(search)}%`); }
+  if (search) {
+    sql += ` AND (fold(name) LIKE ? OR ${aliasMatch})`;
+    const needle = `%${foldText(search)}%`;
+    params.push(needle, uid(req), needle);
+  }
 
   // Show global + user's own exercises, excluding disabled catalogs (the
   // same library a name-only exercise is read against, lib/exercise-names.js).
@@ -79,7 +86,7 @@ router.get('/', wrap((req, res) => {
     secondary_muscles: JSON.parse(r.secondary_muscles || '[]'),
     equipment:         JSON.parse(r.equipment || '[]'),
   }));
-  res.json(exercises);
+  res.json(catalogRows(exercises, userId, req.query.locale || req.headers['accept-language']));
 }));
 
 // GET /api/exercises/usage — per-exercise usage stats for the current user.
@@ -187,7 +194,27 @@ router.get('/:id', wrap((req, res) => {
   row.primary_muscles   = JSON.parse(row.primary_muscles || '[]');
   row.secondary_muscles = JSON.parse(row.secondary_muscles || '[]');
   row.equipment         = JSON.parse(row.equipment || '[]');
-  res.json(row);
+  res.json(catalogRows([row], u, req.query.locale || req.headers['accept-language'])[0]);
+}));
+
+router.post('/:id/aliases', wrap((req, res) => {
+  const owner = uid(req);
+  const visible = visibleExercisesSql(owner);
+  const exercise = db.prepare(`SELECT id FROM exercises WHERE id=? AND deleted_at IS NULL${visible.sql}`).get(req.params.id,...visible.params);
+  if (!exercise) return res.status(404).json({error:'Exercise not found'});
+  const alias = aliasInput(req.body);
+  if (!alias) return res.status(400).json({error:'A locale and a name of 1 to 200 characters are required'});
+  const existing = db.prepare(`SELECT * FROM exercise_names WHERE exercise_id=? AND locale=? AND fold=?
+    AND scope='user' AND user_id IS ? AND deleted_at IS NULL`).get(exercise.id,alias.locale,alias.fold,owner);
+  if (existing) return res.json(existing);
+  const id = randomUUID();
+  db.prepare(insertAlias).run(id,exercise.id,alias.locale,alias.text,alias.fold,owner);
+  res.status(201).json(db.prepare('SELECT * FROM exercise_names WHERE id=?').get(id));
+}));
+
+router.delete('/:id/aliases/:alias', wrap((req,res) => {
+  db.prepare(deleteAlias).run(req.params.alias, req.params.id, uid(req));
+  res.json({ok:true});
 }));
 
 // One of the three known load types, or null if the caller sent
