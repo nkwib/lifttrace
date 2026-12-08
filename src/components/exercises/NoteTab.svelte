@@ -207,15 +207,18 @@
     <div class="foot">
       {#if added}
         <span class="added"><span class="material-symbols-rounded" aria-hidden="true">check</span>{$_('note_tab.n_added', { values: { n: added } })}</span>
-      {:else}<span></span>{/if}
-      {#if current}
-        <button class="btn btn-ghost" on:click={skipBlock}><span class="material-symbols-rounded" aria-hidden="true">skip_next</span>{$_('note_tab.skip_block')}</button>
-        <button class="btn btn-primary" class:warn={open.length} bind:this={primary} on:click={addBlock}>
-          <span class="material-symbols-rounded" aria-hidden="true">{open.length ? 'warning' : 'add'}</span>{open.length ? $_('note_tab.resolve_n', { values: { n: open.length } }) : $_('note_tab.add_block')}
-        </button>
-      {:else}
-        <button class="btn btn-primary" bind:this={primary} on:click={finish}>{$_('note_tab.all_done')}</button>
       {/if}
+      <!-- On a narrow screen the buttons take a line of their own, under the counter. -->
+      <div class="acts">
+        {#if current}
+          <button class="btn btn-ghost" on:click={skipBlock}><span class="material-symbols-rounded" aria-hidden="true">skip_next</span>{$_('note_tab.skip_block')}</button>
+          <button class="btn btn-primary" class:warn={open.length} bind:this={primary} on:click={addBlock}>
+            <span class="material-symbols-rounded" aria-hidden="true">{open.length ? 'warning' : 'add'}</span>{open.length ? $_('note_tab.resolve_n', { values: { n: open.length } }) : $_('note_tab.add_block')}
+          </button>
+        {:else}
+          <button class="btn btn-primary" bind:this={primary} on:click={finish}>{$_('note_tab.all_done')}</button>
+        {/if}
+      </div>
     </div>
   {:else if block}
     <NoteChips {block} {library} {text} {unit}
@@ -269,11 +272,11 @@
   .step-done { display:flex; flex-direction:column; align-items:center; gap:4px; padding:32px 0; text-align:center; }
   .step-done .material-symbols-rounded { font-size:40px; color:var(--success-text); }
   .step-done p { margin:0; color:var(--text-2); }
-  .foot { position:sticky; bottom:0; display:flex; align-items:center; gap:8px; margin-top:auto; padding:10px 0 2px; background:var(--surface-1); border-top:1px solid var(--border); }
-  .foot > :first-child { flex:1; min-width:0; }
-  .foot .btn { min-height:48px; display:inline-flex; align-items:center; gap:4px; }
+  .foot { position:sticky; bottom:0; display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:auto; padding:10px 0 2px; background:var(--surface-1); border-top:1px solid var(--border); }
+  .acts { display:flex; gap:8px; margin-left:auto; }
+  .foot .btn { min-height:48px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
   .foot .btn .material-symbols-rounded { font-size:20px; }
-  .added { display:inline-flex; align-items:center; gap:4px; font-size:13px; font-weight:700; color:var(--success-text); }
+  .added { flex:1 0 auto; display:inline-flex; align-items:center; gap:4px; font-size:13px; font-weight:700; color:var(--success-text); white-space:nowrap; }
   .added .material-symbols-rounded { font-size:16px; }
   .btn-primary.warn { background:var(--warning); border-color:var(--warning); color:var(--on-warning, #1a1300); }
 </style>
