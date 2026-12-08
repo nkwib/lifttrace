@@ -848,7 +848,9 @@
     "mark_incomplete_set":   "Mark set {n} incomplete",
     "remove_set_n":          "Remove set {n}",
     "reps_max": "max",
-    "reps_set_max": "Reps, set {n}: as many as possible"
+    "reps_set_max": "Reps, set {n}: as many as possible",
+    "sets_progress": "{done}/{total} sets",
+    "add_set": "Add Set"
   },
   "set_video": {
     "title":             "Film a Set",

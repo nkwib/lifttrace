@@ -443,7 +443,7 @@
         <span class="ex-name">{exercise.exercise_name}</span>
         <button class="load-chip tap" class:non-default={loadType !== 'bilateral' || notReps}
                 on:click|stopPropagation={toggleLoadMenu}
-                title="Load type">
+                title={$_('exercise_card.load_type')}>
           {#if loadType === 'paired'}<span class="material-symbols-rounded" aria-hidden="true">compare_arrows</span>{loadTypeLabel}
           {:else if loadType === 'unilateral'}<span class="material-symbols-rounded" aria-hidden="true">swap_horiz</span>{loadTypeLabel}
           {:else if !notReps}<span class="material-symbols-rounded" aria-hidden="true">straighten</span>{/if}
@@ -457,7 +457,7 @@
         {/if}
       </div>
       <div class="ex-meta-row">
-        <span class="ex-meta">{completedCount}/{workingSets.length} sets{#if bestLabel}{' · '}{bestLabel}{/if}</span>
+        <span class="ex-meta">{$_('exercise_card.sets_progress', { values: { done: completedCount, total: workingSets.length } })}{#if bestLabel}{' · '}{bestLabel}{/if}</span>
         {#if exerciseMedia.length}
           <button type="button" class="ex-clip" on:click|stopPropagation={() => dispatch('openMedia', exerciseMedia[0])}
             title="Watch this set" aria-label="Watch this set">
@@ -551,7 +551,7 @@
       <div class="add-set-actions">
         <button class="add-set-btn tap" on:click={addSet}>
           <span class="material-symbols-rounded" aria-hidden="true">add</span>
-          Add Set
+          {$_('exercise_card.add_set')}
         </button>
         {#if !notReps && !hasWarmups && workingWeight > 0}
           <button class="add-warmup-btn tap" on:click={addWarmups} title="Add warm-up progression based on working weight">

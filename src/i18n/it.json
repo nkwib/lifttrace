@@ -609,7 +609,9 @@
     "reps_right_set": "Ripetizioni destra, serie {n}",
     "mark_complete_set": "Segna la serie {n} come fatta",
     "mark_incomplete_set": "Segna la serie {n} come non fatta",
-    "remove_set_n": "Rimuovi la serie {n}"
+    "remove_set_n": "Rimuovi la serie {n}",
+    "sets_progress": "{done}/{total} serie",
+    "add_set": "Aggiungi serie"
   },
   "coaching_dialogs": {
     "cancel": "Annulla"
