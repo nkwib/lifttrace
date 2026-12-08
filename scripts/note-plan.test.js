@@ -173,8 +173,11 @@ test('a unit or a stray number: every answer gives its own entry, and the diary 
   };
   // "60s" after 3x10: plural dumbbells (a load) or seconds, kept in the notes next to the reps.
   assert.deepEqual(answers('Squat 3x10 60s'), [['load', 10, 60, null, ''], ['seconds', 10, 0, null, '60 s']]);
-  // "@ 8" with no load yet: a load, or the effort.
-  assert.deepEqual(answers('Squat 3x8 @8'), [['load', 8, 8, null, ''], ['rpe', 8, 0, 8, '']]);
+  // "@ 4" with no load yet: a load, or the effort (5 to 10 after sets x reps is read as RPE without asking).
+  assert.deepEqual(answers('Squat 3x8 @4'), [['load', 8, 4, null, ''], ['rpe', 8, 0, 4, '']]);
+  const [rpeEntry] = planToEntries(line('Squat 3x8 @8'), { unit: 'kg' });
+  assert.equal(rpeEntry.review, undefined);
+  assert.deepEqual([rpeEntry.sets[0].weight, rpeEntry.sets[0].rpe], [0, 8]);
   // 24" after reps: inches (a box height, in the notes) or seconds.
   assert.deepEqual(answers('10 squat 24"'), [['inches', 10, 0, null, '24"'], ['seconds', 10, 0, null, '24 s']]);
   // A number nobody claimed: the load, the reps, or nothing.
