@@ -2,18 +2,21 @@
   /**
    * NoteTab: type or paste a workout. One line is read live into chips under
    * the field; Enter adds the exercise with its plan (sets not done, raw
-   * targets kept, unknown reps blank). A pasted workout is shown block by
-   * block (Q5 B), each added or skipped on its own. A guess (an amber name or
-   * reading) goes in as shown and is flagged for a check in the diary; an
-   * unknown name holds its block until it is settled. Names resolve against the user's
+   * targets kept, unknown reps blank). On one line a guess (an amber name or
+   * reading) goes in as shown, a toast says so with Undo, and the entry is
+   * flagged for a check in the diary; an unknown name holds the Add (Q4 A).
+   * A pasted workout is a stepper (Q5 B): one block at a time, with progress
+   * dots; each is added or skipped, and one with anything open (unknown,
+   * guessed) cannot be added until it is answered in place. Nothing from a
+   * paste is flagged. Names resolve against the user's
    * aliases, then the library; a name the user picks is remembered as an
    * alias, and a shorthand answered once (asap, b.c, doppia) is remembered
    * as the user's dialect. Parsing is offline.
    */
   import { createEventDispatcher, onMount, tick } from 'svelte';
   import { _ } from 'svelte-i18n';
-  import { buildPlan, planToEntries, blockAddable, nameKey, withAlias, ambNumbers } from '../../lib/note-plan.js';
-  import { dialectLabel, readingLabel } from '../../lib/note-labels.js';
+  import { buildPlan, planToEntries, blockAddable, blockOpen, nameKey, withAlias, ambNumbers } from '../../lib/note-plan.js';
+  import { dialectLabel, readingLabel, askId } from '../../lib/note-labels.js';
   import { exerciseAliases, noteDialect } from '../../stores/settings.js';
   import { showToast } from '../../stores/toast.js';
   import NoteChips from './NoteChips.svelte';
@@ -24,9 +27,9 @@
   export let library, unit = 'kg', initialText = '', remove = null;
   const dispatch = createEventDispatcher();
   let text = initialText, field, root, choices = {}, nudge = false;
-  let creatorOpen = false, creatorFor = null, creatorAt = null, announce = '', timer;
+  let creatorOpen = false, creatorFor = null, announce = '', timer, primary;
   // Pasted blocks are added or skipped one at a time (never all at once): by block text, so an edit elsewhere keeps the answers.
-  let handled = {};
+  let handled = {}, added = 0, pointed = null;
 
   let alive = true;
   onMount(() => { field?.focus(); field?.setSelectionRange(text.length, text.length); return () => { alive = false; clearTimeout(timer); }; });
@@ -43,8 +46,13 @@
     amber: members.filter(m => m.status === 'amber').length,
     red: members.filter(m => m.status === 'red').length,
   };
-  $: allHandled = cards.length > 0 && cards.every(c => handled[c.key]);
+  // The step: the first block not yet added or skipped.
+  $: step = cards.findIndex(c => !handled[c.key]);
+  $: current = step >= 0 ? cards[step] : null;
+  $: open = current ? blockOpen(current.b) : [];
+  $: later = current ? cards.slice(step + 1).filter(c => !handled[c.key]) : [];
   $: speak(paste ? cards : block);
+  const mainsOf = (b) => b.members.filter(m => m.role === 'main' && m.status !== 'skip').map(m => m.pick?.name || m.guess?.name || m.nameText).filter(Boolean).join(' + ');
   function speak() {
     clearTimeout(timer);
     timer = setTimeout(() => {
@@ -53,35 +61,45 @@
       announce = names + (plan.pending.length ? ' · ' + $_('note_tab.n_problems', { values: { n: plan.pending.length } }) : '');
     }, 450);
   }
-  const cardEl = (i) => root?.querySelectorAll('section.card')[i] || null;
-  /** Keeps focus in the sheet when the control that had it goes away (an answered question, an added block). */
-  async function settle(i, next = false) {
+  /** Keeps focus in the sheet when the control that had it goes away: the next open question, else the step's button. */
+  async function settle() {
     await tick();
     const a = document.activeElement;
-    if (!next && a && a !== document.body && root?.contains(a)) return;
-    let target = null;
-    if (next) {
-      const open = cards.map((c, j) => j).filter(j => !handled[cards[j].key]);
-      const j = open.find(j => j > i) ?? open[0];
-      target = j != null ? cardEl(j)?.querySelector('footer .btn-primary') : root?.querySelector('button.add');
-    } else if (i != null) {
-      target = cardEl(i)?.querySelector('.attn .chip, footer .btn-primary');
-    }
-    (target || field)?.focus();
+    if (a && a !== document.body && root?.contains(a)) return;
+    const next = paste && open[0] ? root?.querySelector('#' + askId(open[0].key) + ' button') : null;
+    (next || primary || field)?.focus();
   }
-  function addBlock(c, i) {
-    if (!blockAddable(c.b)) {
-      nudge = c.key; setTimeout(() => nudge = false, 2400);
-      cardEl(i)?.querySelector('.ask button, .attn .chip')?.focus();
-      return;
-    }
-    dispatch('add', planToEntries(plan, { unit, blockIndexes: [c.b.index] }));
-    handled = { ...handled, [c.key]: 'added' };
-    settle(i, true);
+  /** Resolve N: bring the first open item into view and put focus on its first answer. */
+  async function resolve() {
+    const o = open[0];
+    if (!o) return;
+    pointed = null; await tick(); pointed = o.key;
+    const el = root?.querySelector('#' + askId(o.key));
+    el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el?.querySelector('button, input')?.focus({ preventScroll: true });
   }
-  function skipBlock(c, i) { handled = { ...handled, [c.key]: 'skipped' }; settle(i, true); }
-  function finish() { text = ''; choices = {}; handled = {}; field?.focus(); }
-  function answer(change, i = null) { choices = { ...choices, ...change }; settle(i); }
+  async function stepped(c, how, entries = []) {
+    handled = { ...handled, [c.key]: how };
+    pointed = null;
+    added += entries.filter(e => !e.linked_to).length;
+    await tick();
+    if (root) root.scrollTop = 0;
+    announce = $_(how === 'added' ? 'note_tab.block_added' : 'note_tab.block_skipped')
+      + (current ? ' · ' + $_('note_tab.block_n', { values: { n: step + 1, count: cards.length } }) + ': ' + mainsOf(current.b) : ' · ' + $_('note_tab.step_done'));
+    primary?.focus();
+  }
+  function addBlock() {
+    const c = current;
+    if (!c) return;
+    if (open.length) { resolve(); return; }
+    // From a paste nothing is flagged: every question was answered before the block went in.
+    const entries = planToEntries(plan, { unit, blockIndexes: [c.b.index], review: false });
+    if (entries.length) dispatch('add', entries);
+    stepped(c, entries.length ? 'added' : 'skipped', entries);
+  }
+  function skipBlock() { if (current) stepped(current, 'skipped'); }
+  function finish() { text = ''; choices = {}; handled = {}; added = 0; dispatch('done'); }
+  function answer(change) { choices = { ...choices, ...change }; settle(); }
 
   const learn = (token, reading) => noteDialect.update(d => ({ ...d, [token]: reading }));
 
@@ -94,7 +112,7 @@
     dispatch('created', ex);
     if (creatorFor) chosen(creatorFor, ex);
     creatorFor = null;
-    settle(creatorAt);
+    settle();
   }
 
   // What Add takes for granted on one line: an amber name's best candidate, an open reading's suggestion.
@@ -161,26 +179,50 @@
       <span class="hint">{$_('note_tab.n_blocks', { values: { n: cards.length } })}</span>
       {#if plan.title}<span class="hint title">{plan.title}</span>{/if}
     </div>
-    {#each cards as c, i (c.key)}
-      <NoteBlock block={c.b} n={i + 1} count={cards.length} {library} {text} {unit} state={handled[c.key] || null} nudge={nudge === c.key}
-        on:pick={e => { chosen(e.detail.member, e.detail.row); settle(i); }}
-        on:reading={e => answer({ [e.detail.key]: e.detail.reading }, i)}
-        on:skip={e => answer({ ['skip:' + e.detail.member.key]: true }, i)}
-        on:create={e => { creatorFor = e.detail.member; creatorAt = i; creatorOpen = true; }}
-        on:add={() => addBlock(c, i)} on:skipblock={() => skipBlock(c, i)} />
-    {/each}
+    {#if current}
+      <div class="stepper" aria-hidden="true">
+        {#each cards as c (c.key)}<i class={handled[c.key] || (c === current ? 'cur' : '')}></i>{/each}
+      </div>
+      {#key current.key}
+        <NoteBlock block={current.b} n={step + 1} count={cards.length} {library} {text} {unit} nudge={pointed}
+          on:pick={e => { chosen(e.detail.member, e.detail.row); settle(); }}
+          on:reading={e => answer({ [e.detail.key]: e.detail.reading })}
+          on:skip={e => answer({ ['skip:' + e.detail.member.key]: true })}
+          on:create={e => { creatorFor = e.detail.member; creatorOpen = true; }} />
+      {/key}
+      {#if later.length}
+        <ul class="later" aria-label={$_('note_tab.later')}>
+          {#each later as c (c.key)}<li>{mainsOf(c.b)}</li>{/each}
+        </ul>
+      {/if}
+    {:else}
+      <div class="step-done">
+        <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>
+        <p>{$_('note_tab.step_done')}</p>
+      </div>
+    {/if}
     {#if plan.unparsed.length}
       <p class="hint">{$_('note_tab.unparsed')} {plan.unparsed.map(u => u.text.trim()).filter(Boolean).join(' · ')}</p>
     {/if}
-    {#if allHandled}
-      <button class="btn btn-primary add" on:click={finish}>{$_('note_tab.finish')}</button>
-    {/if}
+    <div class="foot">
+      {#if added}
+        <span class="added"><span class="material-symbols-rounded" aria-hidden="true">check</span>{$_('note_tab.n_added', { values: { n: added } })}</span>
+      {:else}<span></span>{/if}
+      {#if current}
+        <button class="btn btn-ghost" on:click={skipBlock}><span class="material-symbols-rounded" aria-hidden="true">skip_next</span>{$_('note_tab.skip_block')}</button>
+        <button class="btn btn-primary" class:warn={open.length} bind:this={primary} on:click={addBlock}>
+          <span class="material-symbols-rounded" aria-hidden="true">{open.length ? 'warning' : 'add'}</span>{open.length ? $_('note_tab.resolve_n', { values: { n: open.length } }) : $_('note_tab.add_block')}
+        </button>
+      {:else}
+        <button class="btn btn-primary" bind:this={primary} on:click={finish}>{$_('note_tab.all_done')}</button>
+      {/if}
+    </div>
   {:else if block}
     <NoteChips {block} {library} {text} {unit}
       on:pick={e => { chosen(e.detail.member, e.detail.row); settle(); }}
       on:reading={e => answer({ [e.detail.key]: e.detail.reading })}
       on:skip={e => answer({ ['skip:' + e.detail.member.key]: true })}
-      on:create={e => { creatorFor = e.detail.member; creatorAt = null; creatorOpen = true; }} />
+      on:create={e => { creatorFor = e.detail.member; creatorOpen = true; }} />
   {:else}
     <p class="hint">{$_('note_tab.hint')}</p>
   {/if}
@@ -217,4 +259,21 @@
   .add.unready { opacity:.7; }
   .nudge { outline:2px solid var(--warning); }
   .warn { margin:0; color:var(--warning-text); font-size:13px; }
+  .stepper { display:flex; gap:4px; flex:none; }
+  .stepper i { flex:1; height:4px; border-radius:2px; background:var(--surface-3, var(--border)); }
+  .stepper i.added { background:var(--success); }
+  .stepper i.skipped { background:var(--text-3); }
+  .stepper i.cur { background:var(--accent); }
+  .later { display:flex; flex-direction:column; gap:4px; margin:0; padding:0; list-style:none; }
+  .later li { padding:6px 10px; font-size:12.5px; color:var(--text-3); border:1px dashed var(--border); border-radius:var(--radius-sm, 6px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .step-done { display:flex; flex-direction:column; align-items:center; gap:4px; padding:32px 0; text-align:center; }
+  .step-done .material-symbols-rounded { font-size:40px; color:var(--success-text); }
+  .step-done p { margin:0; color:var(--text-2); }
+  .foot { position:sticky; bottom:0; display:flex; align-items:center; gap:8px; margin-top:auto; padding:10px 0 2px; background:var(--surface-1); border-top:1px solid var(--border); }
+  .foot > :first-child { flex:1; min-width:0; }
+  .foot .btn { min-height:48px; display:inline-flex; align-items:center; gap:4px; }
+  .foot .btn .material-symbols-rounded { font-size:20px; }
+  .added { display:inline-flex; align-items:center; gap:4px; font-size:13px; font-weight:700; color:var(--success-text); }
+  .added .material-symbols-rounded { font-size:16px; }
+  .btn-primary.warn { background:var(--warning); border-color:var(--warning); color:var(--on-warning, #1a1300); }
 </style>

@@ -3539,7 +3539,8 @@
 
   <!-- Exercise picker -->
   <Sheet title={$_('diary_extra.add_exercise_action')} open={showPicker} on:close={() => { showPicker = false; replacingIdx = null; pickerTargetSupersetId = null; }} height="full" wide>
-    <ExercisePicker templateId={$todayLog?.template_id} notes={replacingIdx == null && pickerTargetSupersetId == null} on:select={e => addExercise(e.detail)} on:addplan={e => addPlanned(e.detail)} {removePlanned} />
+    <ExercisePicker templateId={$todayLog?.template_id} notes={replacingIdx == null && pickerTargetSupersetId == null} on:select={e => addExercise(e.detail)} on:addplan={e => addPlanned(e.detail)} {removePlanned}
+      on:done={() => { showPicker = false; replacingIdx = null; pickerTargetSupersetId = null; }} />
   </Sheet>
 
   <SmartLogModal

@@ -371,6 +371,19 @@ export function blockAddable(block) {
 /** The members of a block whose name is unknown (red): they must be resolved or left out before Add. */
 export const blockUnknown = (block) => block.members.filter(m => m.role === 'main' && m.status === 'red');
 
+/**
+ * What still holds a pasted block (Q4 A, Q5 B): there a guess is not added on
+ * trust, so every open item must be answered first. In the order they are
+ * asked: unknown names, guessed names, then open readings.
+ * @returns {{ key: string, m: object, a?: object }[]}
+ */
+export function blockOpen(block) {
+  const live = block.members.filter(m => m.status !== 'skip');
+  const names = (st) => live.filter(m => m.role === 'main' && !m.pick && m.status === st).map(m => ({ key: m.key, m }));
+  const ambs = live.flatMap(m => m.ambs.filter(a => a.state === 'pending').map(a => ({ key: a.key, m, a })));
+  return [...names('red'), ...names('amber'), ...ambs];
+}
+
 // ---- plan to entries -----------------------------------------------------------------------------------
 
 /** Sets in a block: the block's rounds, else the item's own "3x8", else 1. */

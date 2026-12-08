@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pickerLibrary } from '../src/lib/picker-library.js';
-import { buildPlan, planToEntries, resolveName, withAlias, blockReady, blockAddable, blockUnknown, fold } from '../src/lib/note-plan.js';
+import { buildPlan, planToEntries, resolveName, withAlias, blockReady, blockAddable, blockUnknown, blockOpen, fold } from '../src/lib/note-plan.js';
 import { answerReview, dismissReview } from '../src/lib/note-review.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -212,6 +212,25 @@ test('dialect: asap is asked once; a learned answer silences it', () => {
   assert.equal(e.sets.length, 3);
   assert.equal(e.sets[2].amrap, true);
   assert.equal(e.sets[1].amrap, undefined);
+});
+
+test('a pasted block is open until every guess is answered: unknown names, guessed names, then readings', () => {
+  const text = 'Squat 3x5 100\nxyzzy 3x8 50, Lex ext 15x8';
+  const plan = paste(text);
+  assert.deepEqual(blockOpen(plan.blocks[0]), [], 'a block read in full is not held');
+  const open = blockOpen(plan.blocks[1]);
+  assert.deepEqual(open.map(o => o.a ? o.a.amb.kind + ':' + o.a.amb.text : 'name:' + o.m.nameText),
+    ['name:xyzzy', 'name:Lex ext', 'grouping:xyzzy 3x8 50, Lex ext 15x8', 'sets_or_weight:15x8']);
+  // Answer each: leaving xyzzy out also drops the grouping question; the block then goes in without a Check flag.
+  const choices = {
+    ['skip:' + open[0].m.key]: true,
+    ['name:' + fold('Lex ext')]: open[1].m.guess.id,
+    [open[3].key]: open[3].a.reading,
+  };
+  const answered = paste(text, { choices });
+  assert.deepEqual(blockOpen(answered.blocks[1]), []);
+  const entries = planToEntries(answered, { unit: 'kg', blockIndexes: [answered.blocks[1].index], review: false });
+  assert.deepEqual(entries.map(e => [e.exercise_name, e.review]), [['Leg extension', undefined]]);
 });
 
 test('owner note 3: six blocks of four rounds, nothing logged', () => {

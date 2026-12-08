@@ -141,7 +141,7 @@
       {/if}
     </div>
   {:else}
-    <NoteTab {library} unit={$weightUnit === 'kg' ? 'kg' : 'lbs'} {initialText} remove={removePlanned} on:add={planAdded} on:created={e => exercises = [...exercises, e.detail]} />
+    <NoteTab {library} unit={$weightUnit === 'kg' ? 'kg' : 'lbs'} {initialText} remove={removePlanned} on:add={planAdded} on:done on:created={e => exercises = [...exercises, e.detail]} />
   {/if}
 </div>
 <ExerciseInfoSheet bind:open={detailsOpen} exercise={selected} showAddButton on:add={e => select(e.detail)} />

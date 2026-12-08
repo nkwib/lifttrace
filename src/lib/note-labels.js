@@ -49,3 +49,6 @@ export function dialectLabel(_, id, fallback = null) {
   }
 }
 
+
+/** The DOM id of an open item's question, so the stepper's Resolve can bring it into view. */
+export const askId = (key) => 'ask-' + String(key).replace(/[^a-z0-9]/gi, '_');

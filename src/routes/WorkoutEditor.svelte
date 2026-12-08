@@ -1231,7 +1231,8 @@
 
 <!-- Exercise picker -->
 <Sheet title={$_('diary_extra.add_exercise_action')} open={showPicker} wide on:close={() => { showPicker = false; addingToSsId = null; replacingIdx = null; }} height="full">
-  <ExercisePicker programEntries={exercises} notes={replacingIdx == null && !addingToSsId} on:select={e => addExercise(e.detail)} on:addplan={e => addPlanned(e.detail)} {removePlanned} />
+  <ExercisePicker programEntries={exercises} notes={replacingIdx == null && !addingToSsId} on:select={e => addExercise(e.detail)} on:addplan={e => addPlanned(e.detail)} {removePlanned}
+    on:done={() => { showPicker = false; addingToSsId = null; replacingIdx = null; }} />
 </Sheet>
 
 <!-- One Load Type chooser for every row: it is portaled to <body> and

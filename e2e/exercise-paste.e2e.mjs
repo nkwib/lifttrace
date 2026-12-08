@@ -43,36 +43,56 @@ async function openNote(page) {
   return page.getByRole('textbox',{name:'Notes'});
 }
 
+const primary = (page) => page.locator('.note .foot .btn-primary');
+const dots = (page) => page.locator('.stepper i');
+// The step's button takes focus after each Add or Skip, so the keyboard never drops out of the sheet.
+const focused = async (page, loc) => page.waitForFunction(el => el === document.activeElement, await loc.elementHandle());
+
 for (const width of [390,360]) {
-  test('owner note 3: seven blocks, committed one by one, at ' + width, async () => {
+  test('owner note 3: a stepper of seven blocks, one at a time, at ' + width, async () => {
     const page = await openPage(server,client);
     try {
       await page.setViewportSize({width,height:844});
       const field = await openNote(page);
       await field.fill(NOTE3);
-      const cards = page.locator('section.card');
-      await cards.nth(6).waitFor();
-      assert.equal(await cards.count(), 7);
-      // "asap" is asked once and never blocks the commit.
+      // The 1 km run is a block of its own: seven steps (run + six supersets), one card at a time.
+      await page.locator('section.card').waitFor();
+      assert.equal(await dots(page).count(), 7);
+      assert.equal(await page.locator('section.card').count(), 1);
+      await page.locator('section.card').getByText('Block 1 of 7').waitFor();
+      assert.equal(await page.locator('.later li').count(), 6, 'the later blocks are listed');
+      // "asap" is asked once and does not hold a block.
       const ask = page.getByRole('group',{name:/What does “Asap” mean/i});
       await ask.waitFor();
-      await expectClean(page,'paste-preview-' + width);
-      await shot(page,'paste-preview',width);
+      await expectClean(page,'paste-stepper-' + width);
+      await shot(page,'stepper-first',width);
       await ask.getByRole('button',{name:'As many reps as possible'}).click();
       await ask.waitFor({state:'detached'});
-      // Block by block: skip the cardio, add the six others.
-      await cards.nth(0).getByRole('button',{name:'Skip'}).click();
-      for (let i = 1; i < 7; i++) {
-        await cards.nth(i).getByRole('button',{name:'Add',exact:true}).click();
-        // Focus moves on to the next block's Add, then to Done, so the keyboard never drops out of the sheet.
-        const next = i < 6 ? cards.nth(i + 1).getByRole('button',{name:'Add',exact:true}) : page.getByRole('button',{name:'Done'});
-        await page.waitForFunction(el => el === document.activeElement, await next.elementHandle());
+      // Skip block: the run is not added, and its dot says so.
+      await page.getByRole('button',{name:'Skip block'}).click();
+      await page.locator('section.card').getByText('Block 2 of 7').waitFor();
+      assert.match(await dots(page).nth(0).getAttribute('class'), /\bskipped\b/);
+      assert.match(await dots(page).nth(1).getAttribute('class'), /\bcur\b/);
+      await focused(page, primary(page));
+      for (let n = 2; n <= 7; n++) {
+        await page.getByRole('button',{name:'Add block'}).click();
+        if (n < 7) { await page.locator('section.card').getByText(`Block ${n + 1} of 7`).waitFor(); await focused(page, primary(page)); }
       }
-      await page.getByRole('button',{name:'Done'}).click();
+      // The end: nothing left to step through, and Done closes the sheet.
+      await page.getByText('All blocks reviewed.',{exact:true}).waitFor();
+      assert.deepEqual(await dots(page).count(), 0);
+      assert.match(await page.locator('.note .foot .added').textContent(), /(?<!\d)9 added$/, 'the counter counts the exercises, not their linked rows');
+      const done = page.getByRole('button',{name:'Done'});
+      await focused(page, done);
+      await expectClean(page,'paste-stepper-end-' + width);
+      await shot(page,'stepper-end',width);
+      await done.click();
+      await page.locator('.picker').waitFor({state:'detached'});
       const rows = await logged(10);
       // rematore+trazioni, chin up+hold+abs, lat+commando, tricipiti, dip, french press
       assert.equal(rows.length, 10);
       assert.equal(rows.some(r => r.exercise_name === 'Run'), false, 'the skipped block is not added');
+      assert(rows.every(r => !r.review), 'nothing from a paste is flagged for a check');
       const groups = new Map();
       for (const r of rows) if (r.superset_id) groups.set(r.superset_id, [...(groups.get(r.superset_id) || []), r]);
       assert.deepEqual([...groups.values()].map(g => g.length).sort(), [2, 2, 3]);
@@ -82,7 +102,6 @@ for (const width of [390,360]) {
       assert.equal(hold.linked_to, rows.find(r => r.exercise_name === 'Chin up').uuid);
       const tri = rows.find(r => r.exercise_name === 'Tricipiti al cavo');
       assert.deepEqual(tri.sets.map(s => !!s.drop), [false,true,false,true,false,true,false,true]);
-      await page.keyboard.press('Escape');
       await page.getByText('Rematore singolo').first().waitFor();
       await expectClean(page,'paste-diary-' + width);
       await shot(page,'paste-diary',width);
@@ -90,41 +109,41 @@ for (const width of [390,360]) {
   });
 }
 
-test('a pasted block with a guess goes in as read and is flagged; one with an unknown name waits', async () => {
+test('a pasted block with a guess cannot be added until it is answered; Skip block leaves one out', async () => {
   const page = await openPage(server,client);
   try {
+    await page.setViewportSize({width:390,height:844});
     const field = await openNote(page);
-    await field.fill('Squat 15x8\n\nFooBarBaz 3x8 50');
-    const cards = page.locator('section.card');
-    await cards.nth(1).waitFor();
-    // One line per exercise; only what needs attention is a chip.
-    await cards.nth(0).getByRole('button',{name:/^15x8: to check/}).waitFor();
-    await cards.nth(1).getByRole('group',{name:/Can’t find “FooBarBaz”/}).waitFor();
-    await expectClean(page,'paste-attention');
-    await cards.nth(0).getByRole('button',{name:'Add',exact:true}).click();
-    const rows = await logged(1);
-    assert.deepEqual(rows.map(r => r.exercise_name), ['Squat']);
-    assert.equal(rows[0].review.asks[0].kind, 'sets_or_weight');
-    await cards.nth(1).getByRole('button',{name:'Add',exact:true}).click();
-    await page.getByText('Pick an option above first.').waitFor();
+    await field.fill('Squat 15x8\n\nFooBarBaz 3x8 50\n\nLeg curl 3x10 40');
+    await page.locator('section.card').getByText('Block 1 of 3').waitFor();
+    assert.equal(await dots(page).count(), 3);
+    // The amber reading holds the block: the primary says how many are open, in the warning style.
+    const ask = page.getByRole('group',{name:'“15x8”: what do you mean?'});
+    await ask.waitFor();
+    await page.getByRole('button',{name:'Resolve 1'}).waitFor();
+    assert.match(await primary(page).getAttribute('class'), /\bwarn\b/);
+    assert.equal(await ask.locator('[aria-pressed="true"]').count(), 0, 'the likely answer is marked, not taken');
+    await expectClean(page,'paste-resolve');
+    await shot(page,'stepper-resolve',390);
+    await primary(page).click();
+    // Resolve jumps to the open question; nothing goes in.
+    await page.waitForFunction(() => !!document.activeElement?.closest('.ask'));
     await page.waitForTimeout(300);
-    assert.equal((await logged(0)).length, 1);
-  } finally { await page.context().close(); }
-});
-
-test('a pasted block with an unknown name needs a choice before its Add; the others are not held up', async () => {
-  const page = await openPage(server,client);
-  try {
-    const field = await openNote(page);
-    await field.fill('Squat 3x5 100\n\nFooBarBaz 3x8 50\n\nLeg curl 3x10 40');
-    const cards = page.locator('section.card');
-    await cards.nth(2).waitFor();
-    await cards.nth(1).getByRole('button',{name:'Add',exact:true}).click();
-    await page.getByText('Pick an option above first.').waitFor();
-    await cards.nth(0).getByRole('button',{name:'Add',exact:true}).click();
-    await cards.nth(2).getByRole('button',{name:'Add',exact:true}).click();
-    await cards.nth(1).getByRole('button',{name:'Skip'}).click();
+    assert.equal((await logged(0)).length, 0);
+    await ask.getByRole('button',{name:'15 sets × 8 reps'}).click();
+    await page.getByRole('button',{name:'Add block'}).click();
+    // An unknown name holds its block too; Skip block leaves it out.
+    await page.locator('section.card').getByText('Block 2 of 3').waitFor();
+    await page.getByRole('button',{name:'Resolve 1'}).waitFor();
+    await page.getByRole('group',{name:/Can’t find “FooBarBaz”/}).waitFor();
+    await page.getByRole('button',{name:'Skip block'}).click();
+    await page.locator('section.card').getByText('Block 3 of 3').waitFor();
+    await page.getByRole('button',{name:'Add block'}).click();
+    await page.getByRole('button',{name:'Done'}).waitFor();
+    assert.deepEqual(await dots(page).count(), 0);
     const rows = await logged(2);
     assert.deepEqual(rows.map(r => r.exercise_name), ['Squat','Leg curl']);
+    assert.deepEqual([rows[0].sets.length, rows[0].sets[0].reps], [15, 8], 'the answer is what went in');
+    assert(rows.every(r => !r.review), 'answered before it went in: no Check flag');
   } finally { await page.context().close(); }
 });
