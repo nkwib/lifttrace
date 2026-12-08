@@ -33,6 +33,9 @@
     dispatch('close');
   }
 
+  // Reduced motion: the panel appears in place instead of sliding up.
+  const slide = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 80;
+
   function onBackdropClick(e) {
     if (_locked) return;
     if (e.target === e.currentTarget) close();
@@ -49,8 +52,8 @@
       class:sheet-full={height === 'full'}
       class:sheet-wide={wide}
       style={height !== 'auto' && height !== 'full' ? `height:${height}` : ''}
-      in:fly={{ y: 80, duration: 280, easing: cubicOut }}
-      out:fly={{ y: 80, duration: 200 }}
+      in:fly={{ y: slide(), duration: 280, easing: cubicOut }}
+      out:fly={{ y: slide(), duration: 200 }}
       role="dialog"
       aria-modal="true"
       aria-label={title}
