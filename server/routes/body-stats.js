@@ -4,7 +4,7 @@ import { wrap } from '../logger.js';
 import { requireAuth, uid } from '../middleware/auth.js';
 import { mergeStatsObject } from '../lib/workout-merge.js';
 import { isHistoryUpload, sendBodyStatLogged } from '../lib/log-webhooks.js';
-import { unlinkMediaFile, resolvePhotoFileForUser } from '../lib/body-stat-media.js';
+import { unlinkMediaFile, resolvePhotoFileForUser, sendProgressPhotoFile } from '../lib/body-stat-media.js';
 import { listProgressPhotosCore } from '../lib/mcp/tools/list-progress-photos.js';
 import { addProgressPhotoCore } from '../lib/mcp/tools/add-progress-photo.js';
 import { localizeDataUrl } from '../lib/image-localizer.js';
@@ -83,9 +83,7 @@ router.post('/photos', wrap((req, res) => {
 router.get('/photos/:id/file', wrap((req, res) => {
   const found = resolvePhotoFileForUser(uid(req), req.params.id);
   if (found.error) return res.status(found.status).json({ error: found.error });
-  res.sendFile(found.path, (err) => {
-    if (err && !res.headersSent) res.status(404).json({ error: 'File missing' });
-  });
+  sendProgressPhotoFile(res, found.path);
 }));
 
 // DELETE /api/body-stats/photos/:id, soft-deletes the row so the delete

@@ -17,6 +17,7 @@
  * Not a general fix for the pre-existing avatar / exercise-media orphan
  * gap, deliberately scoped to the rows this feature creates.
  */
+import path from 'node:path';
 import db from '../db.js';
 import { resolveUploadPath, resolveUploadSubdirPath, unlinkMediaFile, isUploadFileUrl, PHOTO_SUBDIR } from './upload-paths.js';
 
@@ -96,4 +97,12 @@ export function resolvePhotoFileForUser(userId, rawId) {
   const abs = resolveUploadSubdirPath(row.url, PHOTO_SUBDIR);
   if (!abs) return { status: 409, error: 'Photo is not stored locally' };
   return { path: abs };
+}
+
+export function sendProgressPhotoFile(res, file) {
+  // Express checks for dotfiles relative to root, so a hidden ancestor in
+  // the configured upload directory does not make an ordinary photo a 404.
+  res.sendFile(path.basename(file), { root: path.dirname(file) }, (err) => {
+    if (err && !res.headersSent) res.status(404).json({ error: 'File missing' });
+  });
 }

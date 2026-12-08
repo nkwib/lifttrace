@@ -58,7 +58,7 @@ import { logBodyStatCore } from '../lib/mcp/tools/log-body-stat.js';
 import { getCardioCore } from '../lib/mcp/tools/get-cardio.js';
 import { logCardioCore } from '../lib/mcp/tools/log-cardio.js';
 import { getExcusedDaysCore } from '../lib/mcp/tools/get-excused-days.js';
-import { resolvePhotoFileForUser } from '../lib/body-stat-media.js';
+import { resolvePhotoFileForUser, sendProgressPhotoFile } from '../lib/body-stat-media.js';
 import { errorCode } from '../lib/mcp/_util.js';
 
 const router = Router();
@@ -190,9 +190,7 @@ router.get('/body-stats/photos', requireScope('mcp:read'), core(req =>
 router.get('/body-stats/photos/:id/file', requireScope('mcp:read'), wrap((req, res) => {
   const found = resolvePhotoFileForUser(req.apiUser.id, req.params.id);
   if (found.error) return res.status(found.status).json({ error: found.error });
-  res.sendFile(found.path, (err) => {
-    if (err && !res.headersSent) res.status(404).json({ error: 'File missing' });
-  });
+  sendProgressPhotoFile(res, found.path);
 }));
 
 router.get('/body-stats', requireScope('mcp:read'), core(req =>
