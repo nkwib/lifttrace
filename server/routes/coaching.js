@@ -158,7 +158,9 @@ router.get('/photos/:name', requireAccount, wrap((req, res) => {
   // sendFile, not a bare stream: a file deleted between the check and the
   // read (its message deleted at that moment) answers 404 instead of an
   // unhandled stream error.
-  res.sendFile(path.resolve(file), {
+  // Keep the configured directory out of Express's dotfile check.
+  res.sendFile(path.basename(file), {
+    root: path.resolve(path.dirname(file)),
     headers: { ...UPLOAD_RESPONSE_HEADERS, 'Cache-Control': 'private, no-store', 'Content-Type': PHOTO_TYPES[req.params.name.split('.').pop()] || 'application/octet-stream' },
   }, (err) => { if (err && !res.headersSent) res.status(404).json({ error: 'Not found' }); });
 }));

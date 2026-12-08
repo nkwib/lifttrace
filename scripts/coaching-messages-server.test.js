@@ -106,7 +106,8 @@ test.before(async () => {
   ntfy = await stubNtfy(); ntfyPort = ntfy.address().port;
   smtp = await stubSmtp(); smtpPort = smtp.address().port;
   dir = mkdtempSync(join(tmpdir(), 'lt-coach-msg-'));
-  uploads = join(dir, 'uploads');
+  // Exercise private photo serving through a hidden ancestor on every host.
+  uploads = join(dir, '.data', 'uploads');
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
   proc = spawn(process.execPath, ['index.js'], {
