@@ -2,8 +2,8 @@
  * The 30-second sync poll (Android, server mode) ends every pull with
  * 'lt:sync-complete'. Each one used to rerun the whole reminder pass
  * (getPending, cancel, getFrequency twice, listExcusedDays, schedule) even
- * when the pull brought nothing. Only a sync that changed workouts or excused
- * days moves the reminders now (settings come through 'wl:setting').
+ * when the pull brought nothing. A sync that brought workouts or excused days moves the
+ * reminders. A half-hour refresh picks up remote cardio missing from sync.
  * Runs the real notifications.js with Capacitor and the API stubbed
  * (reminder-sync-hooks.mjs).
  */
@@ -85,6 +85,22 @@ test('an event without kinds counts when it says it changed rows', async () => {
   reset();
   await poll([new CustomEvent('lt:sync-complete', { detail: { changed: false } }), new CustomEvent('lt:sync-complete', { detail: { changed: true } })]);
   assert.equal(globalThis.__rem.calls.getPending, 1);
+});
+
+test('an empty poll refreshes remote cardio after half an hour, then waits again', async () => {
+  reset();
+  let now = Date.now();
+  const clock = mock.method(Date, 'now', () => now);
+  try {
+    await poll([syncEvent({ workouts: 1 })]);
+    reset();
+    now += 29 * 60 * 1000;
+    await poll([syncEvent({ chat: 1 })]);
+    assert.equal(globalThis.__rem.calls.getPending, 0);
+    now += 60 * 1000;
+    await poll([syncEvent({}), syncEvent({})]);
+    assert.equal(globalThis.__rem.calls.getPending, 1);
+  } finally { clock.mock.restore(); }
 });
 
 test('App: reminders are not awaited before the sign-in check', () => {

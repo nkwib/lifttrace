@@ -19,6 +19,8 @@
  *     ]
  *   }
  */
+import { foldText } from '../search-text.js';
+
 
 /** Quoted-safe CSV line splitter. Handles "a,b"" c",d style escapes. */
 export function splitCsvLine(line, delim) {
@@ -41,43 +43,47 @@ export function splitCsvLine(line, delim) {
   return out.map(s => s.trim());
 }
 
-/** Single-pass, quote-aware CSV reader (RFC 4180). Returns trimmed cell
- *  arrays, one per record. Quoted fields may contain newlines and "" escapes;
- *  a quote only opens at field start (so 5" stays literal). Records whose
- *  cells are all empty are dropped. An unterminated quote ends at EOF. */
-export function readCsvRecords(text, delim) {
-  const s = String(text ?? '').replace(/^﻿/, '');
-  const records = [];
-  let row = [];
-  let cur = '';
-  let inQuote = false;
-  let fieldStart = true;
-  const endField = () => { row.push(cur.trim()); cur = ''; fieldStart = true; };
-  const endRecord = () => {
-    endField();
-    if (row.some(c => c !== '')) records.push(row);
-    row = [];
+/**
+ * Every record of a CSV, its fields trimmed. A quoted field may hold the
+ * delimiter, a doubled quote and line breaks (Hevy's website export keeps a
+ * workout note's line breaks, lifttrace#174), a leading byte-order mark is
+ * dropped, and blank lines are skipped. A quote opens a quoted field only at
+ * the start of one: in the middle (Box Jump 24", 5'10") it is just a quote,
+ * so a stray one can't swallow the rest of the file.
+ */
+export function csvRecords(text, delim) {
+  const s = String(text ?? '').replace(/^\uFEFF/, '');
+  const out = [];
+  let row = [], cur = '', inQuote = false, any = false;
+  const endRow = () => {
+    row.push(cur);
+    if (any) out.push(row.map(f => f.trim()));
+    row = []; cur = ''; any = false;
   };
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (inQuote) {
       if (c === '"' && s[i + 1] === '"') { cur += '"'; i++; }
       else if (c === '"') inQuote = false;
+      else if (c === '\r') { if (s[i + 1] !== '\n') cur += '\n'; }
       else cur += c;
-    } else if (c === '"' && fieldStart) {
-      inQuote = true; fieldStart = false;
-    } else if (c === delim) {
-      endField();
-    } else if (c === '\n' || c === '\r') {
+    } else if (c === '"' && !cur.trim()) { inQuote = true; cur = ''; any = true; }
+    else if (c === delim) { row.push(cur); cur = ''; any = true; }
+    else if (c === '\n' || c === '\r') {
       if (c === '\r' && s[i + 1] === '\n') i++;
-      endRecord();
+      endRow();
     } else {
       cur += c;
-      if (c.trim() !== '') fieldStart = false;
+      if (c.trim()) any = true;
     }
   }
-  if (cur !== '' || row.length > 0 || inQuote) endRecord();
-  return records;
+  endRow();
+  return out;
+}
+
+// Workout importers skip records with no data, including delimiter-only rows.
+export function readCsvRecords(text, delim) {
+  return csvRecords(text, delim).filter(row => row.some(cell => cell !== ''));
 }
 
 /** Parse a CSV with a header row into array of keyed objects. */
@@ -125,20 +131,22 @@ export function cleanExerciseName(raw) {
  *  token-overlap). Returns the best library match or null. */
 export function matchExercise(sourceName, library) {
   if (!sourceName) return null;
-  const cleaned = cleanExerciseName(sourceName).toLowerCase();
+  // Folded, so an exported "Prédicateur" row still lands on the library's
+  // own spelling of the exercise.
+  const cleaned = foldText(cleanExerciseName(sourceName));
   if (!cleaned) return null;
 
   // 1. Exact (against both cleaned + raw library names)
-  let hit = library.find(e => e.name.toLowerCase() === cleaned);
+  let hit = library.find(e => foldText(e.name) === cleaned);
   if (hit) return hit;
 
   // 2. Starts-with
-  hit = library.find(e => e.name.toLowerCase().startsWith(cleaned));
+  hit = library.find(e => foldText(e.name).startsWith(cleaned));
   if (hit) return hit;
 
   // 3. Substring either way
   hit = library.find(e => {
-    const lib = e.name.toLowerCase();
+    const lib = foldText(e.name);
     return lib.includes(cleaned) || cleaned.includes(lib);
   });
   if (hit) return hit;
@@ -148,7 +156,7 @@ export function matchExercise(sourceName, library) {
   if (tokens.size === 0) return null;
   let best = { match: null, overlap: 0 };
   for (const e of library) {
-    const libTokens = new Set(e.name.toLowerCase().split(/\s+/).filter(t => t.length > 1));
+    const libTokens = new Set(foldText(e.name).split(/\s+/).filter(t => t.length > 1));
     let overlap = 0;
     for (const t of tokens) if (libTokens.has(t)) overlap++;
     const threshold = Math.max(2, Math.ceil(tokens.size / 2));

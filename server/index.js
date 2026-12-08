@@ -65,6 +65,7 @@ import { autoSeed }        from './exercise-sources/index.js';
 import { seedPrograms }    from './seed-templates.js';
 import { startScheduler }  from './lib/scheduler.js';
 import { adoptExistingPairings } from './lib/coaching.js';
+import { createMetrics, metricsMiddleware, startMetricsServer, metricsEnabled, metricsPort } from './lib/metrics.js';
 
 // Initialise DB (runs schema)
 import db from './db.js';
@@ -197,6 +198,12 @@ router.use((req, res, next) => {
 // a server with no accounts send a backup restore or an upload, and a
 // page on the same site could do it with the sign-in cookie.
 router.use(crossSiteGuard({ appOrigins: ['https://app.lifttrace.local', 'https://localhost'], warn: (m) => logger.warn(m) }));
+
+// Optional Prometheus metrics (METRICS_ENABLED=true), served on their own
+// port so they never go through the public app port. See lib/metrics.js.
+const METRICS_ENABLED = metricsEnabled(process.env.METRICS_ENABLED);
+const appMetrics = METRICS_ENABLED ? createMetrics() : null;
+if (appMetrics) router.use(metricsMiddleware(appMetrics));
 
 // Request logging
 router.use((req, res, next) => {
@@ -364,6 +371,10 @@ process.on('uncaughtException', (err) => {
 
 app.listen(PORT, async () => {
   logger.info(`LiftTrace running on port ${PORT}`);
+  if (appMetrics) {
+    const port = metricsPort(process.env.METRICS_PORT);
+    startMetricsServer(appMetrics, { port }).once('listening', () => logger.info(`Metrics on port ${port} at /metrics`));
+  }
 
   // Pictures stored inline as data URLs become files (lib/img-url-migration.js).
   // Not awaited: it runs alongside requests, and retries what fails next startup.

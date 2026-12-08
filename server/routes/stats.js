@@ -10,6 +10,7 @@ import { currentStreak, longestStreak, trainedDaysByWeek, weekdayCounts, hasWork
 import { userToday } from '../lib/user-zone.js';
 import { weekStart } from '../../src/lib/week-start.js';
 import { userWeekStart } from '../lib/week-start-pref.js';
+import { linkRowNames } from '../lib/exercise-names.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -23,6 +24,7 @@ function getWorkouts(userId, start, end) {
     ? db.prepare('SELECT * FROM workout_log WHERE user_id = ? AND date >= ? AND date <= ? AND deleted_at IS NULL ORDER BY date ASC').all(userId, start, end)
     : db.prepare('SELECT * FROM workout_log WHERE user_id IS NULL AND date >= ? AND date <= ? AND deleted_at IS NULL ORDER BY date ASC').all(start, end);
   for (const r of rows) r.exercises = JSON.parse(r.exercises || '[]');
+  linkRowNames(rows, userId); // name-only exercises (#171)
   return rows.filter(r => hasCompletedSet(r.exercises));
 }
 
@@ -31,6 +33,7 @@ function getAllWorkouts(userId) {
     ? db.prepare('SELECT * FROM workout_log WHERE user_id = ? AND deleted_at IS NULL ORDER BY date ASC').all(userId)
     : db.prepare('SELECT * FROM workout_log WHERE user_id IS NULL AND deleted_at IS NULL ORDER BY date ASC').all();
   for (const r of rows) r.exercises = JSON.parse(r.exercises || '[]');
+  linkRowNames(rows, userId); // name-only exercises (#171)
   return rows.filter(r => hasCompletedSet(r.exercises));
 }
 

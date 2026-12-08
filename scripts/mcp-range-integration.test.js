@@ -226,3 +226,21 @@ test('list_recent_workouts orders same-day sessions by session_seq desc and repo
   assert.equal(one.workouts[0].name, 'Second');
   assert.equal(one.workouts[0].session_seq, 1);
 });
+
+test('get_records finds an exercise by name, accents and case aside (from cooktrace#109)', async () => {
+  const records = json(await server.call('get_records', { exercise_name: 'RÁNGE préss', start: '2020-01-01', end: '2020-01-31' }));
+  assert.deepEqual(records.records.map(r => r.name), ['Range Press']);
+});
+
+test('get_exercise_progress links name-only sessions to the exact folded name', async () => {
+  db.prepare("INSERT INTO exercises (name, is_global) VALUES ('Wide Range Press', 1)").run();
+  const day = '2017-03-02';
+  db.prepare(
+    'INSERT INTO workout_log (user_id, date, exercises, completed) VALUES (?, ?, ?, 1)'
+  ).run(userId, day, JSON.stringify([{
+    exercise_name: 'Rangé Press', sets: [{ reps: 5, weight: 75, completed: true }],
+  }]));
+  const result = json(await server.call('get_exercise_progress', { exercise_name: 'RÁNGE press', start: day, end: day }));
+  assert.equal(result.exercise_name, 'Range Press');
+  assert.deepEqual(result.progress.map(row => [row.date, row.maxWeight]), [[day, 75]]);
+});

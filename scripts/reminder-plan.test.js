@@ -67,7 +67,9 @@ test('the phone sets these one-off reminders and sets them again when training c
   assert.doesNotMatch(notif, /_dailyAt/, 'no daily repeating Workout, Streak or Rest alarm');
   assert.match(notif, /const mine = new Set\(\[REMINDER_IDS\.workout, REMINDER_IDS\.streakAtRisk, REMINDER_IDS\.restDay\]\)/, 'the old repeating alarms are still cancelled');
   const app = read('../src/App.svelte');
-  assert.match(app, /\['lt:training-changed', 'lt:sync-complete', 'lt:watch-saved'\]/);
+  assert.match(app, /\['lt:training-changed', 'lt:sync-complete', 'lt:watch-saved'\]\) window\.addEventListener\(ev, rescheduleRemindersSoon\)/);
+  // reminder-sync.test.js runs the handler for training changes and the cardio fallback.
+  assert.doesNotMatch(app, /await scheduleNativeReminders\(\)/);
   // Coming back (perhaps on a new day) sets them again, in Local mode and with a server.
   assert.equal((app.match(/=> rescheduleRemindersSoon\(\)\)\.catch/g) || []).length, 2);
   const fetchSrc = read('../src/lib/apiFetch.js');

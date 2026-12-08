@@ -14,6 +14,37 @@
     "signed_in": "Signed in",
     "open_menu": "Open menu"
   },
+  "trace_turn": {
+    "printed_only": "The model wrote out a tool step instead of running it, so nothing was done. Try again, or pick a model that supports tools in Settings > AI Assistant.",
+    "printed_some": "Left out a tool step the model wrote as text: it ran nothing.",
+    "count": "{count}",
+    "some_failed": "{count} failed",
+    "failed": "failed"
+  },
+  "trace_steps": {
+    "get_workouts": "Looked at your workouts",
+    "get_workout": "Opened a workout",
+    "get_exercises": "Looked at exercises",
+    "get_exercise": "Opened an exercise",
+    "get_programs": "Looked at programs",
+    "get_program": "Opened a program",
+    "get_active_program": "Looked at your active program",
+    "get_prs": "Looked at your records",
+    "get_body_stats": "Looked at your body stats",
+    "get_progress_photos": "Looked at your progress photos",
+    "get_cardio": "Looked at your cardio",
+    "log_cardio": "Logged cardio",
+    "get_excused_days": "Looked at your excused days",
+    "get_stats_overview": "Looked at your stats",
+    "get_coach_prescription": "Looked at your coach's plan",
+    "log_workout": "Logged a workout",
+    "add_exercise_to_diary": "Added an exercise",
+    "log_set": "Logged a set",
+    "log_body_stat": "Logged a body stat",
+    "start_workout_from_template": "Started a workout",
+    "set_active_program": "Set your active program",
+    "add_coach_prescription": "Added a coach plan"
+  },
   "trace_reply": {
     "stopped_length": "The reply was cut off before the end, so it wasn't used. Try again, or ask for less at once.",
     "stopped_thinking": "The model gave its reasoning but no answer. Try again, or turn its reasoning down.",
@@ -539,6 +570,15 @@
     "current_password_ph":   "Enter current password",
     "confirm_password_ph":   "Re-enter new password",
     "biometric_signin":      "Sign In with Biometric"
+  },
+  "settings_defaults": {
+    "title": "Defaults for Everyone",
+    "desc": "The language, date format and time format anyone who hasn't chosen their own starts with. Their own choice always wins, and a change here reaches everyone who hasn't chosen.",
+    "device_choice": "Each Device",
+    "locked": "Set on the server by {env}.",
+    "load_failed": "Couldn't load the defaults. Check the connection, then open this page again.",
+    "saved": "Default saved",
+    "save_failed": "Couldn't save the default: {msg}"
   },
   "settings": {
     "save_failed": "Could not save a setting to the server. It may revert.",
@@ -1878,6 +1918,8 @@
     "longest":           "Longest",
     "wpw_hint":          "Workouts per week, last 8 weeks",
     "cal_hint":          "Mifflin-St Jeor BMR × MET, rough estimate, ±25%.",
+    "hm_rest":           "Rest",
+    "hm_workout":        "Workout",
     "hm_less":           "Less",
     "hm_more":           "More",
     "hm_excused":        "Excused",

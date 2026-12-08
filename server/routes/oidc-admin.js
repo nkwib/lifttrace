@@ -13,6 +13,7 @@ import {
   encryptClientSecret, invalidateDiscovery,
   isPasswordLoginEnabled, setPasswordLoginEnabled,
 } from '../lib/oidc.js';
+import { parseIdTokenAlg, resolveIdTokenAlg, DEFAULT_ID_TOKEN_ALG } from '../lib/oidc-alg.js';
 import { isProviderEnvLocked, getEnvLockedProviderIds, isPasswordLoginEnvLocked } from '../lib/oidc-env.js';
 
 // Refuse mutation when the provider was defined via OIDC_PROVIDER_*_* env
@@ -53,6 +54,16 @@ export function _coerceProvider(body, existing) {
 
   const scope = String(get('scope', 'openid profile email')).trim() || 'openid profile email';
 
+  // RS256 means "RS256 if the issuer offers it, else the issuer's own" (oidc-alg.js).
+  // The edit form sends the stored row back as is, so an older unknown value
+  // that comes back unchanged reads as the default instead of blocking the save.
+  const rawAlg = get('id_token_signed_response_alg', DEFAULT_ID_TOKEN_ALG);
+  const parsedAlg = parseIdTokenAlg(rawAlg);
+  if (parsedAlg.error && !(existing && rawAlg === existing.id_token_signed_response_alg)) {
+    throw badForm(`id_token_signed_response_alg: ${parsedAlg.error}`);
+  }
+  const idTokenAlg = parsedAlg.alg || DEFAULT_ID_TOKEN_ALG;
+
   return {
     issuer_url,
     client_id,
@@ -60,7 +71,7 @@ export function _coerceProvider(body, existing) {
     response_types: JSON.stringify(responseTypes),
     token_endpoint_auth_method: authMethod,
     scope,
-    id_token_signed_response_alg: String(get('id_token_signed_response_alg', 'RS256')),
+    id_token_signed_response_alg: idTokenAlg,
     userinfo_signed_response_alg: String(get('userinfo_signed_response_alg', 'none')),
     request_timeout_ms: Math.max(1000, Math.min(120000, Number(get('request_timeout_ms', 30000)) || 30000)),
     auto_link_verified_email: get('auto_link_verified_email', 1) ? 1 : 0,
@@ -188,6 +199,7 @@ router.post('/providers/:id/test', wrap(async (req, res) => {
       scopes_supported: md.scopes_supported,
       response_types_supported: md.response_types_supported,
       id_token_signing_alg_values_supported: md.id_token_signing_alg_values_supported,
+      id_token_signed_response_alg: resolveIdTokenAlg(provider.id_token_signed_response_alg, md.id_token_signing_alg_values_supported),
     });
   } catch (e) {
     res.status(400).json({ ok: false, error: e?.message || 'Discovery failed' });

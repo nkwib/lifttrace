@@ -38,6 +38,7 @@ import { exerciseHistory } from '../../exercise-history.js';
 import { fieldTimes } from '../../newer-wins.js';
 import { activeAssignment as _activeAssignment, programTemplates as _programTemplates, nextDay as _nextDay } from '../../program-next-day.js';
 import { buildPlannedExercises, lastCompletedSession, PLAN_SETTING_DEFAULTS } from '../../planned-workout.js';
+import { linkRowNames } from '../../exercise-names.js';
 
 /** A synced setting as the account has it, else what every device starts with. */
 function _setting(userId, key) {
@@ -133,7 +134,10 @@ export function startProgramWorkoutCore(userId, { date, template_id } = {}) {
     const planWeek = isActive ? (getActiveProgramCore(userId).current_week || null) : null;
 
     const autoFill = !!_setting(userId, 'autoFillLastWeights');
-    const tplExercises = (() => { try { return JSON.parse(template.exercises || '[]') || []; } catch { return []; } })();
+    let tplExercises = (() => { try { return JSON.parse(template.exercises || '[]') || []; } catch { return []; } })();
+    // Names only (a starter program, #171): linked to the library's
+    // exercises this account sees, as the Diary's Load Workout does.
+    tplExercises = linkRowNames([{ exercises: tplExercises }], userId)[0].exercises;
     const planned = buildPlannedExercises(tplExercises, {
       planWeek,
       lastSets: (ex) => {

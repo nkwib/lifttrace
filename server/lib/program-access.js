@@ -18,6 +18,7 @@
  * exercises (exercise-owner.js).
  */
 import db from '../db.js';
+import { canReadExercise } from './exercise-owner.js';
 
 export function canChangeProgram(program, userId) {
   if (!program) return false;
@@ -160,14 +161,12 @@ export function workoutProgramVisible(userId, programId, templateId) {
  * reference (history keeps its id); a number the server never handed out
  * is not.
  */
-function exerciseUsable(id, userId) {
-  const row = db.prepare('SELECT is_global, created_by FROM exercises WHERE id = ?').get(id);
+export function exerciseUsable(id, userId, row = db.prepare('SELECT is_global, created_by FROM exercises WHERE id = ?').get(id)) {
   if (!row) {
     const seq = db.prepare(`SELECT seq FROM sqlite_sequence WHERE name = 'exercises'`).get()?.seq ?? 0;
     return id <= seq;
   }
-  if (userId == null || Number(row.is_global) === 1) return true;
-  if (row.created_by != null && Number(row.created_by) === Number(userId)) return true;
+  if (canReadExercise(row, userId)) return true;
   const named = (col) => `EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(${col}) AND json_type(${col}) = 'array' THEN ${col} ELSE '[]' END) je
                                   WHERE CAST(json_extract(je.value, '$.exercise_id') AS INTEGER) = ?)`;
   const days = visibleTemplatesSql(userId);

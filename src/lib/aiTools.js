@@ -14,7 +14,7 @@
  */
 import { get } from 'svelte/store';
 import { isRepSet, setKind, SET_TYPE_FIELD, holdSides, sideHoldSec, sideReps, setReps } from './workout.js';
-import { buildPlannedExercises, lastCompletedSession, logIntoSets, PLAN_SETTING_DEFAULTS } from './planned-workout.js';
+import { buildPlannedExercises, lastCompletedSession, logIntoSets, linkByName, PLAN_SETTING_DEFAULTS } from './planned-workout.js';
 import { ensureExerciseUuids, withFreshIds } from './workout-uuid.js';
 import { currentDate, currentSessionId, showWorkout, loadWorkoutSessions, settlePendingSave } from '../stores/workout.js';
 import { foldText } from './search-text.js';
@@ -1584,7 +1584,11 @@ function _planSetting(key) {
 // (Diary.svelte loadTemplate): last session's completed sets before `date`
 // when Auto-Fill Last Weights is on, the plan week's targets, Auto Warm-Ups.
 async function _plannedExercises(templateExercises, { planWeek, date }) {
-  const exs = Array.isArray(templateExercises) ? templateExercises : [];
+  let exs = Array.isArray(templateExercises) ? templateExercises : [];
+  // Names only (a starter program, #171): linked to the library's exercises.
+  if (exs.some(ex => ex && ex.exercise_id == null && ex.exercise_name)) {
+    try { exs = linkByName(exs, await _get('/api/exercises'), foldText); } catch { /* left by name */ }
+  }
   const autoFill = _planSetting('autoFillLastWeights');
   const lastAll = await Promise.all(exs.map(async ex => {
     if (!autoFill || !ex?.exercise_id) return null;
@@ -1613,7 +1617,7 @@ async function _startWorkoutFromTemplate({ template_id, template_name, date }) {
     outer: for (const p of programs) {
       const full = await _get(`/api/programs/${p.id}`);
       for (const t of (full.templates || [])) {
-        if ((t.name || '').toLowerCase() === lower) { tpl = t; break outer; }
+        if (foldText(t.name) === lower) { tpl = t; break outer; }
       }
       for (const t of (full.templates || [])) {
         if (foldText(t.name).includes(lower)) { tpl = t; break outer; }
@@ -1670,7 +1674,7 @@ async function _setActiveProgram({ program_id, program_name }) {
     target = programs.find(p => p.id === Number(program_id)) || null;
   } else {
     const lower = foldText(program_name);
-    target = programs.find(p => (p.name || '').toLowerCase() === lower)
+    target = programs.find(p => foldText(p.name) === lower)
           || programs.find(p => foldText(p.name).includes(lower))
           || null;
   }

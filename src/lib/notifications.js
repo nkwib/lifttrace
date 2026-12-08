@@ -331,16 +331,22 @@ export function scheduleNativeReminders({ weekly = true } = {}) {
 // 'wl:setting' (App.svelte), one event per key, so they aren't here.
 const REMINDER_KINDS = ['workouts', 'excusedDays'];
 
+let lastReminderSync = Date.now();
 let _soon = null;
 /**
  * The training-day reminders set again a moment from now, once for a burst of
  * changes (a set saved, a sync, the app coming back). Given an
  * 'lt:sync-complete' event, only when that sync brought workouts or excused
- * days: the 30-second poll would otherwise rerun the whole pass every time.
+ * days, plus a half-hour check for remote cardio.
  */
 export function rescheduleRemindersSoon(event) {
   if (!isNative) return;
-  if (event?.type === 'lt:sync-complete' && !syncTouched(event.detail, REMINDER_KINDS)) return;
+  if (event?.type === 'lt:sync-complete') {
+    // Sync does not carry remote cardio, so check it every half hour as well.
+    const now = Date.now();
+    if (!syncTouched(event.detail, REMINDER_KINDS) && now - lastReminderSync < 30 * 60 * 1000) return;
+    lastReminderSync = now;
+  }
   clearTimeout(_soon);
   _soon = setTimeout(() => { scheduleNativeReminders({ weekly: false }); }, 2000);
 }

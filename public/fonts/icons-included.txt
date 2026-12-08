@@ -143,6 +143,7 @@ drag_indicator
 draw
 dropdown
 dry
+eco
 edit
 edit_calendar
 edit_note
@@ -172,6 +173,7 @@ favorite
 feed
 feedback
 female
+fence
 files
 filter
 filter_alt_off
@@ -268,6 +270,7 @@ mark_email_unread
 mark_unread_chat_alt
 markdown
 matter
+maximize
 memory
 menu
 merge
@@ -313,6 +316,7 @@ padding
 pages
 paid
 palette
+passkey
 password
 pattern
 pause
@@ -330,6 +334,7 @@ phonelink_lock
 photo
 photo_camera
 photo_library
+piano
 pill
 pin
 pip
@@ -379,6 +384,7 @@ restore
 resume
 reviews
 right_panel_close
+road
 robot
 room
 route

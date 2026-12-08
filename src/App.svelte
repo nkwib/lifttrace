@@ -381,6 +381,9 @@
   onMount(async () => {
     trackTabDepth();
     initFold();
+    // Everyone's defaults (language, date and time) from the server, signed
+    // in or not: a setting nobody chose follows them (from nutritrace#326).
+    import('./stores/settings.js').then(({ loadInstanceDefaults }) => loadInstanceDefaults()).catch(() => {});
     // Update checks: a device that was already using the app keeps checking,
     // a fresh one stays quiet until setup asks. Runs first so nothing above
     // can skip it (see lib/updates.js).
@@ -547,10 +550,9 @@
     import('./lib/notifications.js').then(({ scheduleNativeReminders, rescheduleRemindersSoon }) => {
       scheduleNativeReminders();
       // Which days they fire on follows your training (reminder-plan.js):
-      // set again when it changes here, by a sync that brought workouts or
-      // excused days (rescheduleRemindersSoon reads the event), from the
-      // watch, and each time the app comes back (a new day: the resume
-      // listeners above).
+      // refresh on local or watch training and on resume. The sync handler
+      // filters for workouts and excused days, with a half-hour check for
+      // cardio logged on another device.
       for (const ev of ['lt:training-changed', 'lt:sync-complete', 'lt:watch-saved']) window.addEventListener(ev, rescheduleRemindersSoon);
       window.addEventListener('wl:setting', e => {
         const k = e.detail?.key || '';

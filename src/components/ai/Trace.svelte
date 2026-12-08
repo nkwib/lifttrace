@@ -11,6 +11,7 @@
   import { portal } from '../../lib/portal.js';
   import { callAI, callAIProxy, AI_DEFAULT_MODELS, persistable, mapHistoryRows } from '../../lib/aiChat.js';
   import { TOOLS, runTool, forgetToolReads } from '../../lib/aiTools.js';
+  import { splitPrintedCalls, stepFrom, toolWords, traceMarkdown } from '../../lib/trace-turn.js';
   import { aiEnabled, aiEffectivelyEnabled, envLocks, aiProvider, aiApiKey, aiModel, aiBaseUrl, aiAssistantName, dateFormat, weightUnit, weeklyWorkoutGoal, quickLogEnabled, smartLogVoiceLang } from '../../stores/settings.js';
 
   // Voice input language from Settings; 'auto' means the device locale.
@@ -659,6 +660,8 @@
       body: JSON.stringify({ role: 'user', content: persistable(userMsg.content) }),
     }).catch(() => {});
 
+    // Each tool this turn ran, shown under the reply (from cooktrace#115).
+    const steps = [];
     try {
       const ctx = await buildContext();
       if (stale()) return;
@@ -708,7 +711,9 @@ Examples:
   PLAN: deadlift 3x5 @ 315lbs, plank 3x60s @ BW, farmer carry 3x40s @ 70lbs
 Timed exercises (planks, holds, carries) take a duration with an "s" suffix in place of reps, as in the last example.
 
-Follow the PLAN line with a SHORT rationale (1-3 sentences) explaining the choices. The app surfaces a one-tap "Use This Workout" button under any reply containing a PLAN line, so the line MUST be parseable Smart-Add syntax. For general questions (form, recovery, programming theory) DO NOT include a PLAN line; only emit one when the user is actually asking for a session to perform.`;
+Follow the PLAN line with a SHORT rationale (1-3 sentences) explaining the choices. The app surfaces a one-tap "Use This Workout" button under any reply containing a PLAN line, so the line MUST be parseable Smart-Add syntax. For general questions (form, recovery, programming theory) DO NOT include a PLAN line; only emit one when the user is actually asking for a session to perform.
+
+To act, call the tool. Never write a tool call or tool syntax into your reply as text: nothing runs that way. If something can't be done with your tools, say so plainly.`;
 
       const apiMessages = messages
         .filter(m => m.role === 'user' || m.role === 'assistant')
@@ -728,6 +733,10 @@ Follow the PLAN line with a SHORT rationale (1-3 sentences) explaining the choic
           : hasClientConfig ? 'trace_ai.tools_unsupported' : 'trace_ai.tools_unsupported_server';
       };
       forgetToolReads();
+      const runAndNote = async (name, args) => {
+        try { const r = await runTool(name, args); steps.push(stepFrom(name, r)); return r; }
+        catch (e) { steps.push(stepFrom(name, { error: e?.message || String(e) })); throw e; }
+      };
       if (hasClientConfig) {
         reply = await callAI({
           provider: $aiProvider,
@@ -738,7 +747,7 @@ Follow the PLAN line with a SHORT rationale (1-3 sentences) explaining the choic
           systemPrompt,
           tools: TOOLS,
           signal: ctl.signal,
-          onToolCall: (name, args) => runTool(name, args),
+          onToolCall: runAndNote,
           onToolsUnsupported,
         });
       } else {
@@ -747,7 +756,7 @@ Follow the PLAN line with a SHORT rationale (1-3 sentences) explaining the choic
           systemPrompt,
           tools: TOOLS,
           signal: ctl.signal,
-          onToolCall: (name, args) => runTool(name, args),
+          onToolCall: runAndNote,
           onToolsUnsupported,
         });
       }
@@ -758,8 +767,12 @@ Follow the PLAN line with a SHORT rationale (1-3 sentences) explaining the choic
       // No words: said as an error, never shown or saved as a blank answer
       // (TraceApps/nutritrace#286).
       if (!String(reply ?? '').trim()) throw new Error($_('trace_reply.stopped_empty'));
-      const aMsg = { role: 'assistant', content: reply, time: new Date().toISOString() };
-      messages = [...messages, aMsg];
+      // A tool call the model wrote out as text ran nothing: taken out, and
+      // a reply that was only that says so.
+      const { text: said, printed } = splitPrintedCalls(String(reply), TOOLS.map(t => t.name));
+      const aMsg = { role: 'assistant', content: said || $_('trace_turn.printed_only'), time: new Date().toISOString() };
+      const shown = { ...aMsg, steps, printed: printed.length ? printed : null, printedOnly: !said };
+      messages = [...messages, shown];
       if (toolsNote) messages = toolsNotice.add(messages, $_(toolsNote));
 
       if (!panelOpen) hasUnread = true;
@@ -775,7 +788,7 @@ Follow the PLAN line with a SHORT rationale (1-3 sentences) explaining the choic
       // user turn; the next request sends two in a row, as for any failed one.
       if (stale() || ctl.signal.aborted) return;
       // A note for the person: never sent to the model, never saved.
-      messages = [...messages, { role: 'note', kind: 'error', content: $_('trace.error_prefix', { values: { reason: e.message } }), retryMsg: userMsg }];
+      messages = [...messages, { role: 'note', kind: 'error', content: $_('trace.error_prefix', { values: { reason: e.message } }), retryMsg: userMsg, steps }];
     } finally {
       // Only this send's own state: after Clear, a newer send may be running.
       if (!stale()) {
@@ -822,7 +835,7 @@ Follow the PLAN line with a SHORT rationale (1-3 sentences) explaining the choic
   function loadMd() {
     if (mdLoading) return;
     mdLoading = import('markdown-it').then(mod => {
-      md = new mod.default({ html: false, linkify: false, breaks: true });
+      md = traceMarkdown(mod.default);
     }).catch(() => { mdLoading = null; }); // chunk fetch failed; retry on next trigger
   }
   $: if (panelOpen && messages.some(m => m.role === 'assistant' && getText(m.content))) loadMd();
@@ -949,6 +962,23 @@ Follow the PLAN line with a SHORT rationale (1-3 sentences) explaining the choic
             </div>
           {/if}
 
+          {#snippet turnSteps(msg)}
+            {#if msg.steps?.length || (msg.printed && !msg.printedOnly)}
+              <!-- The steps this reply took (from cooktrace#115), each with how it went. -->
+              <ul class="turn-steps">
+                {#each msg.steps || [] as st}
+                  <li class="turn-step" class:failed={!st.ok} title={st.error || ''}>
+                    <span class="material-symbols-rounded" aria-hidden="true">{st.ok ? 'check_circle' : 'error'}</span>
+                    <span>{$_(`trace_steps.${st.name}`, { default: toolWords(st.name) })}{#if st.ok && st.count != null && st.count > 0}{' · '}{$_('trace_turn.count', { values: { count: st.count } })}{/if}{#if st.failed}{' · '}{$_('trace_turn.some_failed', { values: { count: st.failed } })}{/if}{#if !st.ok}{' · '}{$_('trace_turn.failed')}{/if}</span>
+                  </li>
+                {/each}
+                {#if msg.printed && !msg.printedOnly}
+                  <li class="turn-step printed"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>{$_('trace_turn.printed_some')}</span></li>
+                {/if}
+              </ul>
+            {/if}
+          {/snippet}
+
           {#each messages as msg}
             {@const plan = msg.role === 'assistant' ? _extractPlan(msg.content) : null}
             {#if msg.role === 'note'}
@@ -959,6 +989,7 @@ Follow the PLAN line with a SHORT rationale (1-3 sentences) explaining the choic
                   <button class="lb-note-retry" disabled={sending} on:click={() => retry(msg)}>{$_('trace.retry')}</button>
                 {/if}
               </div>
+              {@render turnSteps(msg)}
             {:else}
             <div class="lb-msg" class:user={msg.role === 'user'}>
               {#if msg.role === 'assistant'}
@@ -972,13 +1003,14 @@ Follow the PLAN line with a SHORT rationale (1-3 sentences) explaining the choic
                     <img class="lb-msg-img" src={img.dataUrl} alt="attachment" />
                   {/each}
                   {#if getText(msg.content)}
-                    {#if msg.role === 'assistant' && md}
+                    {#if msg.role === 'assistant' && md && !msg.printedOnly}
                       <div class="lb-md">{@html md.render(getText(msg.content))}</div>
                     {:else}
                       {getText(msg.content)}
                     {/if}
                   {/if}
                 </div>
+                {@render turnSteps(msg)}
                 {#if plan}
                   <button class="lb-plan-apply" on:click={() => useGeneratedPlan(plan)}>
                     <span class="material-symbols-rounded" aria-hidden="true">fitness_center</span>
@@ -1488,4 +1520,10 @@ Follow the PLAN line with a SHORT rationale (1-3 sentences) explaining the choic
   .lb-send-btn:not(:disabled):hover  { transform: scale(1.08); }
   .lb-send-btn:not(:disabled):active { transform: scale(0.94); }
 
+  /* The steps a reply took (from cooktrace#115). */
+  .turn-steps { list-style: none; margin: 4px 0 2px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .turn-step { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-3); }
+  .turn-step .material-symbols-rounded { font-size: 14px; color: var(--accent); }
+  .turn-step.failed .material-symbols-rounded { color: var(--danger, #d33); }
+  .turn-step.printed .material-symbols-rounded { color: var(--text-3); }
 </style>

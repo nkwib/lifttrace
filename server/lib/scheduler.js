@@ -1,6 +1,7 @@
 import db from '../db.js';
 import { createRanRecently, dbStore, pruneMarkers } from './sched-dedupe.js';
 import { linkBase } from './public-url.js';
+import { defaultFor } from './instance-defaults.js';
 import { logger } from '../logger.js';
 import { pushNotify } from './push-notify.js';
 import { sendWeeklySummary, isEmailConfigured } from '../email.js';
@@ -12,6 +13,7 @@ import { getExcusedDay, listExcusedDays } from './excused-days.js';
 import { zoneFor } from './user-zone.js';
 import { nextProgramDay } from './program-next-day.js';
 import { readSettingRaw } from './secret-settings.js';
+import { linkRowNames } from './exercise-names.js';
 
 /**
  * Server-side scheduler — runs every 15 minutes.
@@ -234,6 +236,9 @@ async function _processUser(userId) {
       const workouts = userId
         ? db.prepare('SELECT date, exercises, duration_min FROM workout_log WHERE user_id = ? AND deleted_at IS NULL').all(userId)
         : db.prepare('SELECT date, exercises, duration_min FROM workout_log WHERE deleted_at IS NULL').all();
+      // Name-only exercises (#171) count as their library exercise.
+      for (const w of workouts) { try { w.exercises = JSON.parse(w.exercises || '[]'); } catch { w.exercises = []; } }
+      linkRowNames(workouts, userId);
       const cardioOn = cardioCounts(userId);
       const cardio = cardioOn
         ? db.prepare(`SELECT date FROM cardio_log WHERE ${userId ? 'user_id = ?' : 'user_id IS NULL'}`).all(...(userId ? [userId] : []))
@@ -248,7 +253,7 @@ async function _processUser(userId) {
         excused: listExcusedDays(userId),
       });
       const unit = _getUserSetting(userId, 'weightUnit', 'lbs') === 'kg' ? 'kg' : 'lbs';
-      const locale = String(_getUserSetting(userId, 'language', 'en') || 'en');
+      const locale = String(_getUserSetting(userId, 'language', defaultFor('language', 'en')) || 'en');
 
       await pushNotify(userId, '📊 Weekly Summary', summaryLine(summary, { unit, locale }), 4);
 

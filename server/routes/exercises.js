@@ -3,8 +3,9 @@ import { localizeDataUrl } from '../lib/image-localizer.js';
 import db from '../db.js';
 import { wrap } from '../logger.js';
 import { requireAuth, uid, userMgmtActive } from '../middleware/auth.js';
-import { SOURCES } from '../exercise-sources/index.js';
-import { canChangeExercise, canReadExercise } from '../lib/exercise-owner.js';
+import { visibleExercisesSql } from '../lib/exercise-names.js';
+import { canChangeExercise } from '../lib/exercise-owner.js';
+import { exerciseUsable } from '../lib/program-access.js';
 import { foldText } from '../lib/search-text.js';
 import { answerGone, createdBefore, rememberCreated, rowForKey } from '../lib/create-keys.js';
 import { applyToBody, deleteLoses, refuseDelete, createdTimes } from '../lib/newer-wins.js';
@@ -53,28 +54,12 @@ router.get('/', wrap((req, res) => {
   if (equipment) { sql += " AND fold(equipment) LIKE ?"; params.push(`%${foldText(equipment)}%`); }
   if (search) { sql += ' AND fold(name) LIKE ?'; params.push(`%${foldText(search)}%`); }
 
-  // Show global + user's own exercises, excluding disabled catalogs
+  // Show global + user's own exercises, excluding disabled catalogs (the
+  // same library a name-only exercise is read against, lib/exercise-names.js).
   const userId = uid(req);
-  if (userId != null) {
-    sql += ' AND (is_global = 1 OR created_by = ?)';
-    params.push(userId);
-  }
-  // Get disabled sources/catalogs for this user
-  const disabledRows = userId
-    ? db.prepare("SELECT key FROM user_settings WHERE user_id = ? AND key LIKE 'catalog_disabled_%' AND value = 'true'").all(userId)
-    : [];
-  if (disabledRows.length > 0) {
-    const sourceIds = new Set(SOURCES.map(s => s.id));
-    const disabledSources = disabledRows.map(r => {
-      const name = r.key.replace('catalog_disabled_', '');
-      // Online sources use their id directly (wger, free-db, exercisedb,
-      // exercisedb-oss); anything else is a custom XLSX import using
-      // 'import:<name>' for the source column.
-      return sourceIds.has(name) ? name : 'import:' + name;
-    });
-    sql += ` AND source NOT IN (${disabledSources.map(() => '?').join(',')})`;
-    params.push(...disabledSources);
-  }
+  const visible = visibleExercisesSql(userId);
+  sql += visible.sql;
+  params.push(...visible.params);
 
   sql += ' ORDER BY name ASC';
   const lim = limit == null || limit === '' ? null : Number(limit);
@@ -172,9 +157,33 @@ router.get('/media-urls', wrap((req, res) => {
 // exercise the user has cleared from their library should still resolve to
 // that exercise's detail page rather than a bare 404 (#49). Callers that
 // want to hide soft-deleted rows filter at their own layer.
+//
+// Only one this account may see: the shared library, its own, one that
+// reached it through a coach or its own history (exerciseUsable, the rule
+// logging a set uses), or, for a coach, one an active client made or
+// logged. Another member's private exercise answers 404, as if it didn't
+// exist (an access audit, after cooktrace#110).
+function _clientsExercise(id, coachId) {
+  return !!db.prepare(
+    `SELECT 1 FROM coach_clients cc
+       JOIN users c ON c.id = cc.coach_id AND c.role IN ('trainer', 'admin')
+       JOIN users k ON k.id = cc.client_id AND k.role = 'member'
+      WHERE cc.coach_id = ? AND cc.status = 'active'
+        AND (EXISTS (SELECT 1 FROM exercises e WHERE e.id = ? AND e.created_by = cc.client_id)
+             OR EXISTS (SELECT 1 FROM workout_log w, json_each(CASE WHEN json_valid(w.exercises) AND json_type(w.exercises) = 'array' THEN w.exercises ELSE '[]' END) je
+                         WHERE w.user_id = cc.client_id AND CAST(json_extract(je.value, '$.exercise_id') AS INTEGER) = ?))
+      LIMIT 1`
+  ).get(coachId, id, id);
+}
+
 router.get('/:id', wrap((req, res) => {
-  const row = db.prepare('SELECT * FROM exercises WHERE id = ?').get(parseInt(req.params.id));
-  if (!row || !canReadExercise(row, uid(req))) return res.status(404).json({ error: 'Exercise not found' });
+  const id = parseInt(req.params.id);
+  const row = db.prepare('SELECT * FROM exercises WHERE id = ?').get(id);
+  if (!row) return res.status(404).json({ error: 'Exercise not found' });
+  const u = uid(req);
+  if (u != null && !exerciseUsable(id, u, row) && !_clientsExercise(id, u)) {
+    return res.status(404).json({ error: 'Exercise not found' });
+  }
   row.primary_muscles   = JSON.parse(row.primary_muscles || '[]');
   row.secondary_muscles = JSON.parse(row.secondary_muscles || '[]');
   row.equipment         = JSON.parse(row.equipment || '[]');
