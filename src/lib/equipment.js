@@ -9,7 +9,8 @@
  *   Cable      — cable, pulley, tower, crossover
  *   Machine    — leverage, hammer strength, lever, sled, selectorized,
  *                plate-loaded, generic "machine", "weighted"
- *   Bodyweight — body weight / body only / none / assisted / calisthenics
+ *   Bodyweight — body weight / body only / none / assisted / calisthenics,
+ *                pull-up and dip bars
  *   Other      — everything else (kettlebell, bands, medicine ball, rope,
  *                TRX, foam roller, chains, sandbag, stability ball, etc.)
  *
@@ -30,7 +31,7 @@ const EQUIPMENT_PATTERNS = [
   { bucket: 'Dumbbell',   re: /(^|\W)(dumbbell|db)(\W|$)/i },
   { bucket: 'Cable',      re: /(^|\W)(cable|pulley|tower|crossover)(\W|$)/i },
   { bucket: 'Machine',    re: /(^|\W)(machine|leverage|hammer\s*strength|lever|sled|selectorized|plate.?loaded|weighted)(\W|$)/i },
-  { bucket: 'Bodyweight', re: /(^|\W)(body\s?weight|body\s?only|bodyweight|none|assisted|calisthenics)(\W|$)/i },
+  { bucket: 'Bodyweight', re: /(^|\W)(body\s?weight|body\s?only|bodyweight|none|assisted|calisthenics|(pull|chin).?up.?bars?|dip.?(bars?|station))(\W|$)/i },
 ];
 
 /** Map a raw equipment string to one of the 6 buckets. Empty input → empty. */
