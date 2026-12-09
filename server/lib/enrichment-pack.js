@@ -3,6 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import db from '../db.js';
+import { logger } from '../logger.js';
 import { foldText } from './search-text.js';
 
 const schema = 'lifttrace-enrichment-review/1';
@@ -227,5 +228,12 @@ export function applyConfiguredPack(setting = process.env.EXERCISE_ENRICHMENT_DI
   // A pack the owner has not reviewed yet decides nothing: it is left out.
   const directories = String(setting || '').split(delimiter).filter(d => d && existsSync(join(d,'owner-decisions.json')));
   if (!directories.length) return;
-  applyPackSeries(directories.map(d => ({packs:d,decisions:join(d,'owner-decisions.json'),reviewPage:join(d,'owner-review.html')})));
+  // Runs at boot, before a seed and after an import. A stale or broken pack
+  // must not stop any of them: the series rolls back, and the library carries
+  // on as it was until the packs are fixed (the dry run reports the error).
+  try {
+    applyPackSeries(directories.map(d => ({packs:d,decisions:join(d,'owner-decisions.json'),reviewPage:join(d,'owner-review.html')})));
+  } catch (e) {
+    logger.warn(`[enrichment] packs not applied: ${e?.message || e}`);
+  }
 }

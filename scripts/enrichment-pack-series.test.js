@@ -41,3 +41,28 @@ test('packs apply in order, each against its own decisions, and a mismatched pai
     assert.equal(changes(), before);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('a pack that fails is logged and skipped: seeding, imports and boot carry on', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'pack-broken-'));
+  const { SOURCES, importSource, autoSeed } = await import('../server/exercise-sources/index.js');
+  const saved = { dir: process.env.EXERCISE_ENRICHMENT_DIR, sources: process.env.EXERCISE_SOURCES };
+  let seeded = 0;
+  SOURCES.push({ id: 'fake', name: 'Fake', requiresKey: false, seed: async () => ++seeded });
+  try {
+    const stale = packDir(root, 'stale', 'pack-v1', [base.decisions[0]]);
+    writeFileSync(join(stale, 'owner-review.html'), '<script>\nconst D = {"meta":{"pack_id":"other","schema":"x"},"items":{}};\n</script>');
+    process.env.EXERCISE_ENRICHMENT_DIR = stale;
+    assert.doesNotThrow(() => applyConfiguredPack());
+    assert.equal(await importSource('fake'), 1);
+    db.exec('DELETE FROM exercises');
+    process.env.EXERCISE_SOURCES = 'fake';
+    await autoSeed();
+    assert.equal(seeded, 2);
+  } finally {
+    SOURCES.pop();
+    for (const [k, v] of [['EXERCISE_ENRICHMENT_DIR', saved.dir], ['EXERCISE_SOURCES', saved.sources]]) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+    rmSync(root, { recursive: true, force: true });
+  }
+});
