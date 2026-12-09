@@ -32,6 +32,24 @@ export function incrementFor(unit, equipment) {
   return unit === 'kg' ? kg : lb;
 }
 
+// The coarser step common to every rack: 2.5 kg / 5 lb plates. A bucket with a
+// finer step (kg dumbbells, 2) leaves the weight on it only while the user is on it.
+const COMMON = [2.5, 5];
+const isMultiple = (w, step) => Math.abs(w / step - Math.round(w / step)) < 1e-9;
+
+/**
+ * The step to take from `weight`: the bucket's own, unless the weight is off
+ * that grid but on the common coarser one (27.5 kg dumbbell: 2.5, not 2, so
+ * 30 and not 29.5). A weight on neither keeps the bucket step.
+ */
+export function stepFor(unit, equipment, weight) {
+  const step = incrementFor(unit, equipment);
+  const coarse = unit === 'kg' ? COMMON[0] : COMMON[1];
+  const w = parseFloat(weight);
+  if (coarse > step && w > 0 && !isMultiple(w, step) && isMultiple(w, coarse)) return coarse;
+  return step;
+}
+
 /**
  * lastSets: last session's completed sets. Reps are read through `repsOf`
  * (pass workout.js setReps so split L/R reps are honoured).
@@ -48,7 +66,7 @@ export function nextTarget({ targetReps, lastSets, unit = 'lbs', equipment = '',
   if (!working.every(s => (parseInt(read(s)) || 0) >= tgt.max)) return null;
   const lastWeight = Math.max(...working.map(s => parseFloat(s.weight) || 0));
   if (!lastWeight) return null;
-  const step = incrementFor(unit, equipment);
+  const step = stepFor(unit, equipment, lastWeight);
   return {
     weight: lastWeight + step,
     step,
@@ -106,7 +124,7 @@ export function detectStall(history, { sessions = 4, minDays = 14, unit = 'lbs',
   if (winBest < priorBest * 0.97) return null;
   const last = win[win.length - 1];
   if (!last.top) return null;
-  const step = incrementFor(unit, equipment);
+  const step = stepFor(unit, equipment, last.top);
   let suggested = Math.max(step, Math.floor((last.top * 0.9) / step) * step);
   if (suggested >= last.top) suggested = last.top - step;
   if (suggested <= 0) return null;
