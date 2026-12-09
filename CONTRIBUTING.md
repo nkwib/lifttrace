@@ -27,6 +27,21 @@ Thanks for your interest in LiftTrace.
 - No DCO or CLA required.
 - Forks run CI only: `ci.yml` (tests, `i18n:check`) runs everywhere, while `docker.yml` (image publishing) is guarded by `github.repository == 'TraceApps/lifttrace'` and is skipped on forks, which lack the registry secrets.
 
+## Fork: verify
+
+`npm run verify` is the one command before landing a change. It runs the unit suite, `npm run i18n:check`, then builds and runs the e2e files related to what changed against `origin/main` (a small source-area map in `scripts/verify.mjs`), and prints a table of times. It exits non-zero if anything failed.
+
+```sh
+export PATH="$HOME/.nvm/versions/node/v24.11.1/bin:$PATH"   # Node 24
+export PLAYWRIGHT_BROWSERS_PATH=<dir with Chromium headless shell>  # e2e only
+npm run verify                    # unit + i18n + related e2e
+npm run verify -- --all-e2e       # every e2e file
+npm run verify -- --no-e2e        # unit + i18n only
+npm run verify -- --base=<ref>    # compare against another ref
+```
+
+`npm test` preloads `scripts/test-setup/stable-ports.mjs`; run a single file with `node --test --import ./scripts/test-setup/stable-ports.mjs scripts/<name>.test.js` when other suites run on the same host.
+
 ## Translations
 
 LiftTrace uses [svelte-i18n](https://github.com/kaisermann/svelte-i18n) with one JSON file per locale in `src/i18n/`. The English file at `src/i18n/en.json` is the source of truth.
