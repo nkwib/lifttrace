@@ -23,7 +23,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import test from 'node:test';
+import test, { describe } from 'node:test';
 
 const serverRequire = createRequire(new URL('../server/package.json', import.meta.url));
 let Database = null;
@@ -133,6 +133,9 @@ const gone = (r) => r.status === 410 && r.data?.gone === true;
 
 // ── PUT /api/body-stats/:date ────────────────────────────────────────────
 
+// Cases wait on real second boundaries (nextSecond) and work on rows of their own,
+// so they share the server and overlap their waits.
+describe('body-stats-revive', { concurrency: 8 }, () => {
 test('PUT: an edit made before the delete is answered as gone and writes nothing', { skip }, async () => {
   const { d, before } = await deletedDay();
   const r = await put(d, { weight: 79 }, { 'X-Edited-At': before, 'X-Changed-Fields': 'weight' });
@@ -511,4 +514,5 @@ test('REST v1 PUT /body-stats/:date refuses unknown keys, units and non-numbers'
   r = await put({ weight: 180, weight_unit: 'lb' });
   assert.equal(r.status, 200);
   assert.equal(r.data.stats.weight, 81.65);
+});
 });

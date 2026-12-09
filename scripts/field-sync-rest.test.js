@@ -28,7 +28,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import test from 'node:test';
+import test, { describe } from 'node:test';
 import { collapseOps } from '../src/lib/offline-edits.js';
 import * as edits from '../src/lib/offline-edits.js';
 
@@ -118,6 +118,9 @@ async function mcp(name, args) {
   return msg.result;
 }
 
+// Cases wait on real second boundaries (nextSecond) and work on rows of their own,
+// so they share the server and overlap their waits.
+describe('field-sync-rest', { concurrency: 8 }, () => {
 test('a whole form saved elsewhere leaves an older offline edit of another field alone', { skip }, async () => {
   const p = await ok('POST', '/api/programs', { name: 'Plan A', description: 'first', duration_weeks: 4 });
   await nextSecond();
@@ -321,4 +324,5 @@ test('a save made now brings back a workout deleted in the same second', { skip 
   assert.equal(r.status, 200, `${r.status} ${JSON.stringify(r.data).slice(0, 200)}`);
   const row = (await pullAll()).workout_log.find((x) => x.id === id);
   assert.equal(row.deleted_at, null);
+});
 });
