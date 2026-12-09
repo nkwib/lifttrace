@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -41,9 +41,21 @@ function validate(field,value) {
 const sourceRow = r => db.prepare('SELECT * FROM exercises WHERE is_global=1 AND source=? AND external_id=?').get(r.source,r.external_id);
 const linkOf = e => db.prepare('SELECT * FROM exercise_links WHERE source=? AND external_id=?').get(e.source,String(e.external_id));
 
+// A UUID v5 of what the row stands for: a database rebuilt from the same
+// sources and packs gets the same UUIDs, so phones do not keep dead copies.
+const NAMESPACE = Buffer.from('6f1c2b1e8d4a4f0e9a3b7c5d2e1f0a9b','hex');
+export function stableUuid(name) {
+  const h = createHash('sha1').update(NAMESPACE).update(name).digest();
+  h[6] = (h[6] & 0x0f) | 0x50;
+  h[8] = (h[8] & 0x3f) | 0x80;
+  const x = h.subarray(0,16).toString('hex');
+  return `${x.slice(0,8)}-${x.slice(8,12)}-${x.slice(12,16)}-${x.slice(16,20)}-${x.slice(20)}`;
+}
+const rowUuid = e => stableUuid('row:'+e.source+':'+e.external_id);
+
 function canonicalFor(e, revision, target, confidence = null) {
   const link = linkOf(e);
-  const uuid = target || link?.canonical_uuid || randomUUID();
+  const uuid = target || link?.canonical_uuid || rowUuid(e);
   const slug = foldText(e.name).replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'exercise';
   // A restore or an emptied group may have tombstoned it: a live link revives it.
   db.prepare(`INSERT INTO canonical_exercises(uuid,slug) VALUES(?,?) ON CONFLICT(uuid) DO UPDATE SET
@@ -129,10 +141,10 @@ function merge(group,d,packId,touched) {
     const old = linkOf(e);
     if (old) touched.add(old.canonical_uuid);
     if (!adopted(d.decision) || excluded.has(key(member)) || included.length < 2) {
-      if (old?.revision === revision) touched.add(canonicalFor(e,'owner:unlinked',randomUUID()));
+      if (old?.revision === revision) touched.add(canonicalFor(e,'owner:unlinked',rowUuid(e)));
       continue;
     }
-    uuid ??= randomUUID();
+    uuid ??= stableUuid('group:'+revision);
     touched.add(canonicalFor(e,revision,uuid,group.confidence));
     record({...member,input_hash:revision,taxonomy_version:group.taxonomy_version},
       {...d,field:'duplicate'}, {members:group.members,confidence:group.confidence},packId,uuid);
