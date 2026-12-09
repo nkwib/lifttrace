@@ -211,14 +211,26 @@ const _unchangedSkipped = (key) => /\/api\/exercises$/.test(pathOf(key));
 async function _keepAnswer(key, res) {
   const tag = _unchangedSkipped(key) ? res.headers.get('etag') : null;
   if (tag && await _tx('meta', 'readonly', s => s.get('etag:' + key)) === tag
-    && await _tx('answers', 'readonly', s => s.count(key))) return;
+    && await _tx('answers', 'readonly', s => s.count(key))) {
+    // Not written again, but just used: not the first copy to drop.
+    const seen = await _tx('meta', 'readonly', s => s.get('seen')) || {};
+    await _tx('meta', 'readwrite', s => s.put({ ...seen, [key]: Date.now() }, 'seen'));
+    return;
+  }
   await _remember(key, await res.clone().json(), tag);
 }
 
-/** Drop the least recently kept answers, oldest first. */
+/** Drop the least recently kept (or seen) answers, oldest first. */
 async function _trimAnswers() {
-  const stale = staleAnswerKeys(await _all('answers'), KEEP_ANSWERS);
+  const rows = await _all('answers');
+  const seen = await _tx('meta', 'readonly', s => s.get('seen')) || {};
+  for (const r of rows) if (seen[r.key] > (r.at || 0)) r.at = seen[r.key];
+  const stale = staleAnswerKeys(rows, KEEP_ANSWERS);
   if (stale.length) await _tx('answers', 'readwrite', s => { for (const key of stale) s.delete(key); });
+  if (stale.length) await _tx('meta', 'readwrite', s => {
+    for (const key of stale) { delete seen[key]; s.delete('etag:' + key); }
+    s.put(seen, 'seen');
+  });
 }
 
 /**
@@ -230,10 +242,35 @@ async function _recall(url) {
   const exact = await _tx('answers', 'readonly', s => s.get(mirrorKey(url)));
   if (exact) return exact.body;
   const path = pathOf(url);
-  const byPath = await _tx('answers', 'readonly', s => s.get(path));
-  if (byPath) return byPath.body;
-  const rows = await _all('answers');
-  return rows.find(r => pathOf(r.key) === path)?.body;
+  // Another view of the path is another answer: the add-exercise sheet's lean
+  // list (?view=picker) must never answer a screen that reads full rows, nor
+  // the reverse. The same locale first, then any.
+  const view = _param(url, 'view');
+  if (!view) {
+    const byPath = await _tx('answers', 'readonly', s => s.get(path));
+    if (byPath) return byPath.body;
+  }
+  const rows = (await _all('answers')).filter(r => pathOf(r.key) === path && _param(r.key, 'view') === view);
+  const locale = _param(url, 'locale');
+  return (rows.find(r => _param(r.key, 'locale') === locale) || rows[0])?.body;
+}
+const _param = (url, name) => new URLSearchParams(String(url).split('?')[1] || '').get(name) || '';
+
+// An exercise's details never opened online: its row in the kept full library
+// is the same answer (GET /api/exercises/:id is one row of GET /api/exercises).
+async function _recallExercise(url) {
+  const own = await _recall(url);
+  if (own !== undefined) return own;
+  const path = pathOf(url), id = path.match(/\/api\/exercises\/(-?\d+)$/)?.[1];
+  if (id == null) return undefined;
+  const list = path.slice(0, -id.length - 1), locale = _param(url, 'locale');
+  const lists = (await _all('answers')).filter(r => pathOf(r.key) === list && !_param(r.key, 'view') && Array.isArray(r.body))
+    .sort((a, b) => (_param(b.key, 'locale') === locale) - (_param(a.key, 'locale') === locale) || b.at - a.at);
+  for (const r of lists) {
+    const row = r.body.find(e => String(e?.id) === id);
+    if (row) return row;
+  }
+  return undefined;
 }
 
 /** What was last seen for exactly this call, with no fallback. */
@@ -919,7 +956,7 @@ export async function offlineFetch(url, init, origFetch) {
       // One workout of the day: that workout's copy, never another's.
       const answer = wanted != null
         ? answerWithOps(url, await _recallWorkout(pathOf(url), wanted), ops, (await _recallDay(pathOf(url)))?.workout?.id)
-        : answerWithOps(url, _WORKOUT_DAY.test(pathOf(url)) ? await _recallDay(pathOf(url)) : await _recall(url), ops);
+        : answerWithOps(url, _WORKOUT_DAY.test(pathOf(url)) ? await _recallDay(pathOf(url)) : await _recallExercise(url), ops);
       // Even with no copy of this call, what is queued for it may be the whole
       // answer: a day never opened online, with a run logged on it here.
       if (answer === undefined) return _offlineReply(url);

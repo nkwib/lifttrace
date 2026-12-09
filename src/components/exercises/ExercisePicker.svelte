@@ -27,10 +27,14 @@
   let flashes = new Map();
 
   onMount(() => {
-    LtApi.getExercises({view:'picker',locale:$locale}).then(rows => exercises = rows).finally(() => loading = false).catch(() => {});
+    let keep;
+    LtApi.getExercises({view:'picker',locale:$locale}).then(rows => {
+      exercises = rows;
+      keep = setTimeout(() => LtApi.keepLibraryOffline(), 2000);
+    }).finally(() => loading = false).catch(() => {});
     LtApi.getRecentWorkouts().then(rows => workouts = rows).catch(() => {});
     if (templateId) LtApi.getTemplate(templateId).then(t => templateEntries = t.exercises || []).catch(() => {});
-    return () => flashes.forEach(clearTimeout);
+    return () => { clearTimeout(keep); flashes.forEach(clearTimeout); };
   });
 
   const activate = (value) => tab = value;

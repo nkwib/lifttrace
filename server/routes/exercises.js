@@ -88,12 +88,11 @@ router.get('/', wrap((req, res) => {
     equipment:         JSON.parse(r.equipment || '[]'),
   }));
   const listed = catalogRows(exercises, userId, req.query.locale || req.headers['accept-language']);
-  if (req.query.view !== 'picker') return res.json(listed);
-  // The add-exercise sheet's list: one lean row per exercise, revalidated
-  // with the ETag Express derives from the body, so an unchanged library is
-  // a 304 rather than the whole catalog again.
+  // Revalidated with the ETag Express derives from the body, so an unchanged
+  // library is a 304 rather than the whole catalog again. The add-exercise
+  // sheet's list (view=picker) is one lean row per exercise.
   res.set('Cache-Control', 'private, no-cache');
-  res.json(pickerRows(listed));
+  res.json(req.query.view === 'picker' ? pickerRows(listed) : listed);
 }));
 
 // GET /api/exercises/usage — per-exercise usage stats for the current user.

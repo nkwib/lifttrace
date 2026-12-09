@@ -4,6 +4,7 @@
 import { planWeekQuery } from './plan-week-query.js';
 import { DB } from './db.js';
 import { normalizeWeekStart } from './week-start.js';
+import { isNative } from './platform.js';
 
 async function _json(res) {
   const data = await res.json();
@@ -19,6 +20,7 @@ async function _json(res) {
 }
 
 const opts = { credentials: 'include' };
+let _libraryKept = false;
 // The week start for weekly buckets. The server only has it with accounts, so
 // send it always (ignored there) to keep server and Statistics keys aligned.
 const _weekStartQ = () => {
@@ -47,6 +49,16 @@ export const LtApi = {
     return fetch(`/api/exercises${q ? '?' + q : ''}`, opts).then(_json);
   },
   getExercise: (id) => fetch(`/api/exercises/${id}`, opts).then(_json),
+  // The add-exercise sheet lists lean rows and asks for details on demand.
+  // With no connection those come from the full library the web app keeps
+  // (offline-api.js), so keep it, once a session, in the background. An
+  // unchanged library is a 304 and is neither parsed nor written again. The
+  // phone reads its own database and needs none of this.
+  keepLibraryOffline: () => {
+    if (isNative || _libraryKept) return;
+    _libraryKept = true;
+    fetch('/api/exercises', opts).catch(() => { _libraryKept = false; });
+  },
   addExerciseAlias: (id,text,locale) => fetch(`/api/exercises/${id}/aliases`, {
     ...jsonOpts, method:'POST', body:JSON.stringify({text,locale}),
   }).then(_json),
