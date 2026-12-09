@@ -33,3 +33,17 @@ test('aliases work through HTTP, MCP and name resolution with locale and owner i
     assert.deepEqual(await (await call('/?search=panca')).json(),[]);
   } finally { await new Promise(resolve=>srv.close(resolve)); }
 });
+
+test('a client key already used for another exercise is a conflict, not a server error', async () => {
+  const app = express();
+  app.use(express.json(), routes);
+  const srv = app.listen(0,'127.0.0.1');
+  await new Promise(resolve => srv.once('listening',resolve));
+  const call = (path, body) => fetch('http://127.0.0.1:'+srv.address().port+path,
+    {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  try {
+    db.prepare("INSERT INTO exercises(id,name,is_global) VALUES(10,'Row',1),(11,'Curl',1)").run();
+    assert.equal((await call('/10/aliases',{text:'Rematore',locale:'it',client_key:'key-shared-1'})).status,201);
+    assert.equal((await call('/11/aliases',{text:'Bicipiti',locale:'it',client_key:'key-shared-1'})).status,409);
+  } finally { await new Promise(resolve=>srv.close(resolve)); }
+});

@@ -217,6 +217,7 @@ router.post('/:id/aliases', wrap((req, res) => {
   const id = aliasId(owner,req.body.client_key,randomUUID);
   const prior = db.prepare("SELECT * FROM exercise_names WHERE id=? AND exercise_id=? AND scope='user' AND user_id IS ?").get(id,exercise.id,owner);
   if (prior) return res.json(prior);
+  if (db.prepare('SELECT 1 FROM exercise_names WHERE id=?').get(id)) return res.status(409).json({error:'This client_key names another alias'});
   db.prepare(insertAlias).run(id,exercise.id,alias.locale,alias.text,alias.fold,owner);
   res.status(201).json(db.prepare('SELECT * FROM exercise_names WHERE id=?').get(id));
 }));
