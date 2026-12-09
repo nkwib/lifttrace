@@ -4,7 +4,6 @@
 import { planWeekQuery } from './plan-week-query.js';
 import { DB } from './db.js';
 import { normalizeWeekStart } from './week-start.js';
-import { isNative } from './platform.js';
 
 async function _json(res) {
   const data = await res.json();
@@ -53,9 +52,10 @@ export const LtApi = {
   // With no connection those come from the full library the web app keeps
   // (offline-api.js), so keep it, once a session, in the background. An
   // unchanged library is a 304 and is neither parsed nor written again. The
-  // phone reads its own database and needs none of this.
+  // phone reads its own database and needs none of this: the picker does not
+  // call it there, and this module stays free of the platform one.
   keepLibraryOffline: () => {
-    if (isNative || _libraryKept) return;
+    if (_libraryKept) return;
     _libraryKept = true;
     fetch('/api/exercises', opts).catch(() => { _libraryKept = false; });
   },

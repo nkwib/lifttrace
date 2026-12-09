@@ -2,6 +2,7 @@
   import { createEventDispatcher, onMount } from 'svelte';
   import { _, locale } from 'svelte-i18n';
   import { LtApi } from '../../lib/api.js';
+  import { isNative } from '../../lib/platform.js';
   import { favoriteExercises, weightUnit } from '../../stores/settings.js';
   import { normalizeEquipment, sortByBucket } from '../../lib/equipment.js';
   import { foldText } from '../../lib/search-text.js';
@@ -30,7 +31,7 @@
     let keep;
     LtApi.getExercises({view:'picker',locale:$locale}).then(rows => {
       exercises = rows;
-      keep = setTimeout(() => LtApi.keepLibraryOffline(), 2000);
+      if (!isNative) keep = setTimeout(() => LtApi.keepLibraryOffline(), 2000);
     }).finally(() => loading = false).catch(() => {});
     LtApi.getRecentWorkouts().then(rows => workouts = rows).catch(() => {});
     if (templateId) LtApi.getTemplate(templateId).then(t => templateEntries = t.exercises || []).catch(() => {});

@@ -72,7 +72,8 @@ test('an answer kept unchanged by its ETag counts as recently used when room run
 
 test('the sheet keeps the full library for offline details, once a session and only on the web', () => {
   const api = readFileSync(new URL('../src/lib/api.js', import.meta.url), 'utf8');
-  assert.match(api, /keepLibraryOffline: \(\) => \{\n\s+if \(isNative \|\| _libraryKept\) return;/);
+  assert.match(api, /keepLibraryOffline: \(\) => \{\n\s+if \(_libraryKept\) return;/);
+  assert.doesNotMatch(api, /platform\.js/);
   const picker = readFileSync(new URL('../src/components/exercises/ExercisePicker.svelte', import.meta.url), 'utf8');
-  assert.match(picker, /LtApi\.keepLibraryOffline\(\)/);
+  assert.match(picker, /if \(!isNative\) keep = setTimeout\(\(\) => LtApi\.keepLibraryOffline\(\)/);
 });
