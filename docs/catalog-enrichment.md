@@ -4,7 +4,7 @@ Workouts retain their source exercise ID. The picker shows one row per exercise 
 
 ## Reviewed imports
 
-To preview decisions, run the following command against a catalog database. The script opens the input read-only, applies the review to a temporary SQLite backup, reports approved row/field counts per pack, merge groups and what reached the canonical layer, then replays it to check idempotency. Repeat `--packs`, `--decisions` and `--review-page` once per pack, in order (the v1 pack, then a delta pack holding what v1 left undecided). Each pack is checked against its own decisions and review page; one mismatch applies nothing.
+To preview decisions, run the following command against a catalog database. The script opens the input read-only, applies the review to a temporary SQLite backup, reports approved row/field counts per pack, merge groups and what reached the canonical layer, then replays it to check idempotency. Repeat `--packs`, `--decisions` and `--review-page` once per pack, in order (the v1 pack, then a delta pack holding what v1 left undecided). Each pack is checked against its own decisions and review page; one mismatch, or a later pack deciding a field an earlier one decided, applies nothing.
 
 ```sh
 node server/scripts/enrichment-dry-run.js --db catalog.db --packs enrich/packs \
@@ -12,11 +12,13 @@ node server/scripts/enrichment-dry-run.js --db catalog.db --packs enrich/packs \
   --review-page enrich/review/owner-review.html
 ```
 
-For opt-in application at startup and after catalog imports, point `EXERCISE_ENRICHMENT_DIR` at one directory per pack, in order and separated by `:` (`;` on Windows). Each directory contains the source JSONL files, `canonical-proposals.jsonl`, the matching `owner-review.html` and an exported `owner-decisions.json`; a directory without decisions yet is skipped. The review page supplies the independent pack ID and reviewed proposals. Only explicit owner decisions authorize changes. The audit rows retain the input hash, taxonomy, candidate, attribution and decision. The canonical layer retains the full laterality and measurement values. Legacy workout fields expose only modes the client understands.
+For opt-in application at startup and after catalog imports, point `EXERCISE_ENRICHMENT_DIR` at one directory per pack, in order and separated by `:` (`;` on Windows). Each directory contains the source JSONL files, `canonical-proposals.jsonl`, the matching `owner-review.html` and an exported `owner-decisions.json`; a directory without decisions yet is skipped. The review page supplies the independent pack ID and reviewed proposals. Only explicit owner decisions authorize changes. The audit rows retain the input hash, taxonomy, candidate, attribution and decision. The canonical layer retains the full laterality and measurement values. Legacy workout fields expose only modes the client understands. A pack that fails is logged and skipped: the auto-seed, the import and the upgrade carry on without it.
+
+The API shows accepted muscles and equipment as labels and keeps the taxonomy ids under `*_ids`; statistics and muscle recovery read the same values. Canonical UUIDs are a UUID v5 of the source row or the reviewed group, so a rebuilt database gets the same ones. Phones pull the catalog tables except `exercise_reviews`, which only the server reads. A restore from a backup made before the catalog layer keeps the server's catalog tables. The catalog views are dropped and recreated on every start, so a changed view reaches existing databases.
 
 ## Media
 
-An exercise can have several images and videos with different contributors and licences. `exercise_media` holds per-asset attribution and URL check results. It is a table rather than fields on `exercise_links` because a link is one row per source exercise while a wger exercise has many assets, each with its own author and licence, and because unlinked rows need credits too. It syncs and backs up like the other catalog tables. Free-db and ExerciseDB OSS assets are read directly from the existing source URL columns. Re-import wger once to populate attributed assets on an older installation.
+An exercise can have several images and videos with different contributors and licences. `exercise_media` holds per-asset attribution and URL check results. It is a table rather than fields on `exercise_links` because a link is one row per source exercise while a wger exercise has many assets, each with its own author and licence, and because unlinked rows need credits too. It syncs and backs up like the other catalog tables. Free-db and ExerciseDB OSS assets are read directly from the existing source URL columns. Wger rows imported before `exercise_media` existed show their image and video URL columns with the row's author and licence until a re-import adds their assets.
 
 Both APIs choose from live rows sharing the reviewed identity, excluding disabled sources and URLs marked dead.
 
