@@ -28,7 +28,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:net';
 import { createRequire } from 'node:module';
 import * as nodeModule from 'node:module';
-import test from 'node:test';
+import test, { describe } from 'node:test';
 
 const root = new URL('../', import.meta.url);
 const SECRET = 'android-sync-test-secret-0123456789abcdef';
@@ -75,20 +75,23 @@ async function startServer({ accounts = true, env = {} } = {}) {
     cwd: new URL('server/', root),
     env: { ...process.env, PORT: String(port), DB_PATH: join(dir, 'app.db'), UPLOADS_PATH: join(dir, 'uploads'),
       JWT_SECRET: SECRET, INSECURE_COOKIES: '1', UPDATE_CHECK: '0', NODE_ENV: 'test', ...env },
-    stdio: ['ignore', 'ignore', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe'],
   }));
-  let errors = '';
+  let errors = '', out = '';
   proc.stderr.on('data', d => { errors += d; });
+  // Ready means OUR server printed that it listens: a free port can be taken
+  // by another process before we bind it, and that one would answer a fetch.
+  proc.stdout.on('data', d => { out = (out + d).slice(-4000); });
   const stop = () => { try { proc.kill('SIGKILL'); } catch { /* gone */ } try { rmSync(dir, { recursive: true, force: true }); } catch { /* still closing */ } };
   const base = `http://127.0.0.1:${port}`;
   const startedAt = Date.now();
   for (;;) {
-    try { await fetch(base + '/api/auth/me', { signal: AbortSignal.timeout(5000) }); break; } catch { /* not listening yet */ }
+    if (out.includes(`running on port ${port}`)) break;
     if (proc.exitCode != null || Date.now() - startedAt > START_WAIT_MS) {
       stop();
       throw new Error('server did not start: ' + errors.slice(-500));
     }
-    await new Promise(r => setTimeout(r, 100));
+    await new Promise(r => setTimeout(r, 25));
   }
   const call = async (token, method, path, body) => {
     const r = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(CALL_MS) });
@@ -142,6 +145,10 @@ async function scenario(name, opts = {}) {
   } finally { srv.stop(); second?.stop(); }
 }
 
+// Each scenario owns its server, data dir and phone process, so they run side
+// by side: this file used to be the longest one in the suite by far.
+const PARALLEL = { concurrency: 6 };
+describe('server scenarios', PARALLEL, () => {
 test("Trace through the server is never queued to be asked again later, and a slow reply is said as that (notetrace#23)", { skip, timeout: SCENARIO_MS }, async () => {
   const { out } = await scenario('traceNotQueued');
   assert.equal(out.queuedMore, 0, 'nothing put in the queue');
@@ -865,6 +872,7 @@ test('a workout keeps only a program, day and exercises its account may see', { 
     assert.deepEqual(goneIds(await call(tokens.phone, 'GET', `/api/sync/pull?since=${since}`)), []);
   } finally { srv.stop(); }
 });
+});
 
 // ── The deletion triggers, on the real schema ────────────────────────────
 
@@ -947,6 +955,7 @@ test('a program\'s maker sees its owner controls in every mode, starters stay re
   assert.equal(isOwner({ id: 1 }, { created_by: 1, visibility: 'private' }, false), true);
 });
 
+describe('calendar and excused-day scenarios', PARALLEL, () => {
 test("the phone's own statistics count trained days by the shared rule, as the server does (#121)", { skip, timeout: SCENARIO_MS }, async () => {
   const { CASES } = await import('./fixtures/trained-day-cases.mjs');
   const { out } = await scenario('trainedDayRule', { accounts: false });
@@ -1067,4 +1076,5 @@ test('excused days kept by Disconnect go back to the same account: changes, a re
   assert.deepEqual(out.server, ['2026-08-11:illness:Still sick', '2026-08-12:other:web, later', '2026-08-13:appointment:']);
   assert.deepEqual(out.phone, ['2026-08-11:illness:Still sick:clean', '2026-08-12:other:web, later:clean', '2026-08-13:appointment::clean']);
   assert.equal(out.queue, 0);
+});
 });
