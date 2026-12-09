@@ -1097,6 +1097,8 @@ test('canonical catalog pull round-trips every column and searches native aliase
     for (const t of ['canonical_exercises','exercise_links','exercise_names','exercise_media','exercise_reviews']) {
       expected[t] = db.prepare(`SELECT * FROM ${t}`).all();
     }
+    // The review audit stays on the server (and in its backups): no phone reads it.
+    expected.exercise_reviews = [];
     const out = await runPhone(srv,'canonicalCatalog');
     assert.deepEqual(out.tables,expected);
     assert.deepEqual([out.row.canonical_uuid,out.row.names[0].text,out.row.license,out.row.license_url,out.row.license_author],

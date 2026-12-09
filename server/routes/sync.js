@@ -1,4 +1,4 @@
-import { catalogTables } from '../../src/lib/catalog/transfer.js';
+import { pulledCatalogTables } from '../../src/lib/catalog/transfer.js';
 /**
  * sync.js — Differential sync endpoints for the Capacitor Android app.
  *
@@ -415,7 +415,7 @@ router.get('/pull', wrap((req, res) => {
   logger.debug?.(`[sync] pull since=${sinceSql} user=${u ?? '-'}: exercises=${exercises.length} programs=${programs.length} templates=${workout_templates.length} assignments=${program_assignments.length} workouts=${workout_log.length} body=${body_stats_log.length} settings=${settings.length} chat=${ai_chat_history.length} tombstones=${workout_tombstones.length}`);
 
   const catalog = {};
-  for (const table of catalogTables) {
+  for (const table of pulledCatalogTables) {
     const privateNames = table === 'exercise_names';
     catalog[table] = db.prepare(`SELECT * FROM ${table} WHERE updated_at >= ?
       ${privateNames ? "AND (scope='global' OR user_id IS ?)" : ''}`)

@@ -7,6 +7,9 @@ export const catalogColumns = {
   exercise_media: 'id exercise_id kind url source source_url author license license_url is_main status checked_at updated_at deleted_at',
 };
 export const catalogTables = Object.keys(catalogColumns);
+// What phones pull. The review audit (thousands of provenance blobs) is read
+// only by the server's applier and dry run; backups still carry it.
+export const pulledCatalogTables = catalogTables.filter(t => t !== 'exercise_reviews');
 
 export function catalogReplace(table, row) {
   const columns = catalogColumns[table].split(' ');
