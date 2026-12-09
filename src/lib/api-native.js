@@ -1,5 +1,5 @@
 import { mediaQuery, groupMedia, selectMedia } from './catalog/media.js';
-import { pickerRows } from './catalog/picker.js';
+import { pickerRows, byShownName } from './catalog/picker.js';
 import { normalizationQuery, normalizedRow, libraryQuery, libraryEntry } from './catalog/normalized.js';
 import { visibleName, groupNames, namedRow, aliasInput, aliasId, insertAlias, deleteAlias } from './catalog/names.js';
 import { wgerMetadata } from './catalog/wger-import.js';
@@ -354,7 +354,7 @@ const Exercises = {
       args.push(...sources);
     }
     const rows = await dbQuery(
-      `SELECT * FROM exercises WHERE ${where.join(' AND ')} ORDER BY name COLLATE NOCASE`,
+      `SELECT * FROM exercises WHERE ${where.join(' AND ')} ORDER BY name COLLATE NOCASE, id`,
       args
     );
     let result = await nativeCatalog(rows,params.locale,params.search);
@@ -363,7 +363,7 @@ const Exercises = {
     if (![offIndex,limit].every(n => Number.isInteger(n) && n >= 0)) throw new Error('Invalid exercise limit or offset');
     result = result.slice(offIndex,limit ? offIndex+limit : undefined);
     // The same lean, grouped rows the server gives the add-exercise sheet.
-    return params.view === 'picker' ? pickerRows(result) : result;
+    return params.view === 'picker' ? byShownName(pickerRows(result)) : result;
   },
   async get(id, locale) {
     // Intentionally does NOT filter deleted_at (mirrors server behavior,

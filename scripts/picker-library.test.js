@@ -51,3 +51,32 @@ test('name keys skip folding for plain ASCII and still fold everything else', ()
     assert.equal(nameKey(text), foldText(text).trim().replace(/\s+/g, ' '));
   assert.equal(nameKey(null), '');
 });
+
+test('lean rows the server kept apart stay apart, even under one display name', () => {
+  const lean = pickerRows([{ id:1, name:'Barbell Bench Press', display_name:'Bench Press' }, { id:2, name:'Bench Press' }]);
+  assert.equal(lean.length, 2);
+  assert.equal(pickerLibrary(lean).rows.length, 2);
+});
+
+test('your own exercise represents its group, with its own load and set type', () => {
+  const [row] = pickerRows([
+    { id:1, name:'Curl', is_global:1, category:'arms', equipment:['Barbell'], img_url:'c.jpg' },
+    { id:2, name:'curl', is_global:0, category:'arms', equipment:['Cable'], load_type:'unilateral', set_type:'time' },
+  ]);
+  assert.deepEqual([row.id, row.name, row.equipment, row.load_type, row.set_type, row.img_url, row.ids.sort()],
+    [2, 'curl', ['Cable'], 'unilateral', 'time', 'c.jpg', [1, 2]]);
+});
+
+test('the browse list follows the names it shows', async () => {
+  const { byShownName } = await import('../src/lib/catalog/picker.js');
+  const rows = byShownName(pickerRows([{ id:1, name:'Bench press', display_name:'Panca piana' }, { id:2, name:'Lunge', display_name:'Affondo' },
+    { id:3, name:'Zercher', display_name:'Zercher' }]));
+  assert.deepEqual(rows.map(r => r.name), ['Affondo', 'Panca piana', 'Zercher']);
+});
+
+test('the server and the phone list the library in one order, ties by id', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
+  assert.match(read('../server/routes/exercises.js'), /ORDER BY name COLLATE NOCASE ASC, id ASC/);
+  assert.match(read('../src/lib/api-native.js'), /ORDER BY name COLLATE NOCASE, id`/);
+});

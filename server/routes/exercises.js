@@ -13,7 +13,7 @@ import { syncOf } from '../lib/sync-fields.js';
 import { resolveUploadSubdirPath, unlinkMediaFile } from '../lib/upload-paths.js';
 
 import { randomUUID } from 'node:crypto';
-import { pickerRows } from '../../src/lib/catalog/picker.js';
+import { pickerRows, byShownName } from '../../src/lib/catalog/picker.js';
 import { aliasMatch, aliasInput, aliasId, insertAlias, deleteAlias } from '../../src/lib/catalog/names.js';
 
 const router = Router();
@@ -69,7 +69,8 @@ router.get('/', wrap((req, res) => {
   sql += visible.sql;
   params.push(...visible.params);
 
-  sql += ' ORDER BY name ASC';
+  // As the phone sorts (api-native), ties by id: the same member represents a group on both.
+  sql += ' ORDER BY name COLLATE NOCASE ASC, id ASC';
   const lim = limit == null || limit === '' ? null : Number(limit);
   const off = offset == null || offset === '' ? null : Number(offset);
   if ((lim != null && !(Number.isInteger(lim) && lim >= 0)) || (off != null && !(Number.isInteger(off) && off >= 0))) {
@@ -92,7 +93,7 @@ router.get('/', wrap((req, res) => {
   // library is a 304 rather than the whole catalog again. The add-exercise
   // sheet's list (view=picker) is one lean row per exercise.
   res.set('Cache-Control', 'private, no-cache');
-  res.json(req.query.view === 'picker' ? pickerRows(listed) : listed);
+  res.json(req.query.view === 'picker' ? byShownName(pickerRows(listed)) : listed);
 }));
 
 // GET /api/exercises/usage — per-exercise usage stats for the current user.
