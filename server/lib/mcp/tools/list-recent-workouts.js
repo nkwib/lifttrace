@@ -9,6 +9,7 @@
 import { z } from 'zod';
 import db from '../../../db.js';
 import { exerciseVolume } from '../../volume.js';
+import { libraryLoadTypes } from '../../library.js';
 import { DATE_RE, toolResult, toolError, validateDateRange, clampLimit } from '../_util.js';
 
 const MAX_LIMIT = 50;
@@ -37,9 +38,11 @@ export function listRecentWorkoutsCore(userId, { limit, start, end } = {}) {
     `SELECT * FROM workout_log WHERE deleted_at IS NULL AND ${conditions.join(' AND ')} ORDER BY date DESC, session_seq DESC, id DESC LIMIT ?`
   ).all(...params, n);
 
-  const workouts = rows.map(r => {
-    const exercises = JSON.parse(r.exercises || '[]');
-    const totalVolume = exercises.reduce((sum, ex) => sum + exerciseVolume(ex), 0);
+  const parsed = rows.map(r => JSON.parse(r.exercises || '[]'));
+  const loadTypes = libraryLoadTypes(parsed.flat().map(ex => Number(ex?.exercise_id)).filter(Boolean));
+  const workouts = rows.map((r, i) => {
+    const exercises = parsed[i];
+    const totalVolume = exercises.reduce((sum, ex) => sum + exerciseVolume(ex, loadTypes.get(Number(ex?.exercise_id))), 0);
     return {
       workout_id: r.id,
       date: r.date,

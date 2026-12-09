@@ -97,7 +97,7 @@ export function logSetCore(userId, { exercise_id: exerciseIdSent, reps: repsSent
   }
 
   const catalogEx = db.prepare(
-    'SELECT id, name, load_type, set_type FROM exercises WHERE id = ? AND deleted_at IS NULL AND (is_global = 1 OR created_by = ?)'
+    'SELECT id, name, set_type FROM exercises WHERE id = ? AND deleted_at IS NULL AND (is_global = 1 OR created_by = ?)'
   ).get(exercise_id, userId);
   if (!catalogEx) throw new Error(`No exercise with id ${exercise_id} in the catalog. Use search_exercises to find a valid id.`);
 

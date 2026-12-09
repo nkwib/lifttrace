@@ -13,6 +13,7 @@
 import { z } from 'zod';
 import db from '../../../db.js';
 import { setVolume, isTimedSet, isRepSet, setKind } from '../../volume.js';
+import { libraryLoadType } from '../../library.js';
 import { DATE_RE, resolveDateRange, toolResult, toolError, validateDateRange } from '../_util.js';
 import { foldText } from '../../search-text.js';
 import { linkRowNames } from '../../exercise-names.js';
@@ -84,6 +85,7 @@ export function getExerciseProgressCore(userId, { exercise_name, exercise_id, st
 
   for (const row of rows) row.exercises = JSON.parse(row.exercises || '[]');
   linkRowNames(rows, userId); // name-only exercises (#171)
+  const libLoadType = libraryLoadType(exercise.id);
   const progress = [];
   for (const row of rows) {
     const ex = row.exercises.find(e => Number(e?.exercise_id) === Number(exercise.id));
@@ -103,7 +105,7 @@ export function getExerciseProgressCore(userId, { exercise_name, exercise_id, st
     const maxDuration = timedSets.length ? Math.max(...timedSets.map(s => Number(s.duration_sec))) : 0;
     const maxDistance = distanceSets.length ? Math.max(...distanceSets.map(s => Number(s.distance_m))) : 0;
     const maxCalories = calorieSets.length ? Math.max(...calorieSets.map(s => Number(s.calories))) : 0;
-    const loadType = ex.load_type || exercise.load_type || 'bilateral';
+    const loadType = ex.load_type || libLoadType || 'bilateral';
     const totalVolume = repSets.reduce((sum, s) => sum + setVolume(s, loadType), 0);
     const rpeValues = completedSets
       .map(s => parseFloat(s.rpe))

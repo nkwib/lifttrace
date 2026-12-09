@@ -11,10 +11,9 @@ import { userToday } from '../lib/user-zone.js';
 import { weekStart } from '../../src/lib/week-start.js';
 import { userWeekStart } from '../lib/week-start-pref.js';
 import { linkRowNames } from '../lib/exercise-names.js';
-import { libraryQuery, libraryEntry } from '../../src/lib/catalog/normalized.js';
+import { library } from '../lib/library.js';
 
 // exercise_id -> what the library shows of it (muscles, load type).
-const library = (where = '', ...args) => new Map(db.prepare(libraryQuery + where).all(...args).map(r => [r.id, libraryEntry(r)]));
 
 const router = Router();
 router.use(requireAuth);
