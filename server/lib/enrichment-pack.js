@@ -139,7 +139,7 @@ function merge(group,d,packId,touched) {
   }
 }
 
-export function applyEnrichmentPack(rows,{packId,decisions,proposals=[],ossLinks=[]} = {}) {
+export function applyEnrichmentPack(rows,{packId,decisions,proposals=[],ossLinks=[],decided=new Set()} = {}) {
   if (!decisions) return;
   if (!packId || decisions.schema !== schema || decisions.pack_id !== packId) throw new Error('Review schema or pack_id mismatch');
   const bySource = new Map(rows.filter(r => ['wger','free-db'].includes(r.source)).map(r => [key(r),r]));
@@ -148,6 +148,9 @@ export function applyEnrichmentPack(rows,{packId,decisions,proposals=[],ossLinks
     const touched = new Set();
     for (const d of decisions.decisions || []) {
       if (d.internal_only || d.source === 'exercisedb-oss' || (!adopted(d.decision) && d.decision !== 'reject')) continue;
+      const decidedKey = JSON.stringify([d.source,String(d.external_id),d.field]);
+      if (decided.has(decidedKey)) throw new Error('Field decided by an earlier pack: '+decidedKey);
+      decided.add(decidedKey);
       const row = bySource.get(key(d));
       if (!row?.input_hash || row.taxonomy_version !== 'v0' || row.taxonomy_version !== decisions.taxonomy_version) throw new Error('Missing or incompatible pack row');
       const entry = proposal(row,d.field);
@@ -186,7 +189,7 @@ export function applyEnrichmentPack(rows,{packId,decisions,proposals=[],ossLinks
 
 // The generator stamps the review page, not the JSONL rows. Use its independent
 // manifest and verify the actual member set before accepting a duplicate.
-export function applyPackFiles(directory, decisionsFile, reviewPage) {
+export function applyPackFiles(directory, decisionsFile, reviewPage, decided = new Set()) {
   const decisions = JSON.parse(readFileSync(decisionsFile,'utf8'));
   const read = name => readFileSync(join(directory,name),'utf8');
   const jsonl = name => existsSync(join(directory,name)) ? read(name).split(/\r?\n/).filter(Boolean).map(s => JSON.parse(s)) : [];
@@ -210,15 +213,16 @@ export function applyPackFiles(directory, decisionsFile, reviewPage) {
     }
   }
   applyEnrichmentPack([...jsonl('wger.jsonl'),...jsonl('free-db.jsonl')],{
-    packId:manifest.meta.pack_id,proposals,decisions,ossLinks:jsonl('exercisedb-oss-links.jsonl')});
+    packId:manifest.meta.pack_id,proposals,decisions,ossLinks:jsonl('exercisedb-oss-links.jsonl'),decided});
 }
 
 // Packs build on each other (a v2 delta pack holds only what v1 left
 // undecided), so they apply in the order given, each against its own
 // decisions and review page. One pair that does not match its pack applies
-// nothing at all.
+// nothing at all, and so does a pack deciding a field an earlier one decided.
 export const applyPackSeries = db.transaction(pairs => {
-  for (const {packs,decisions,reviewPage} of pairs) applyPackFiles(packs,decisions,reviewPage);
+  const decided = new Set();
+  for (const {packs,decisions,reviewPage} of pairs) applyPackFiles(packs,decisions,reviewPage,decided);
 });
 
 // EXERCISE_ENRICHMENT_DIR: one directory per pack, in order, separated by

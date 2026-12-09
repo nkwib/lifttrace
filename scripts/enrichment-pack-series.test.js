@@ -30,6 +30,11 @@ test('packs apply in order, each against its own decisions, and a mismatched pai
     const pair = dir => ({ packs: dir, decisions: join(dir, 'owner-decisions.json'), reviewPage: join(dir, 'owner-review.html') });
     assert.throws(() => applyPackSeries([pair(v1), { ...pair(v2), reviewPage: join(v1, 'owner-review.html') }]), /pack_id/);
     assert.equal(db.prepare('SELECT count(*) n FROM exercise_reviews').get().n, 0, 'the first pair rolled back too');
+    // A delta pack holds only what earlier packs left undecided: deciding a
+    // key again would make the two rewrite the row on every boot.
+    const again = packDir(root, 'again', 'pack-again', [equipment, names]);
+    assert.throws(() => applyPackSeries([pair(v1), pair(again)]), /earlier pack/);
+    assert.equal(db.prepare('SELECT count(*) n FROM exercise_reviews').get().n, 0);
     applyConfiguredPack([v1, join(root, 'not-reviewed-yet'), v2].join(delimiter));
     assert.deepEqual(db.prepare('SELECT pack_id,field FROM exercise_reviews ORDER BY pack_id').all().map(Object.values),
       [['pack-v1', 'equipment'], ['pack-v2', 'names.it']]);
