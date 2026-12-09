@@ -28,11 +28,13 @@ net.Server.prototype.listen = function listen(...args) {
   const hit = port0(args);
   if (!hit) return realListen.apply(this, args);
   const pick = () => LOW + Math.floor(Math.random() * SPAN);
-  const bind = (port) => (hit.opts ? realListen.call(this, { ...hit.opts, port }, ...hit.rest) : realListen.call(this, port, ...hit.rest));
+  // A retry must not register the caller's listening callback a second time.
+  const bind = (port, rest = hit.rest) => (hit.opts ? realListen.call(this, { ...hit.opts, port }, ...rest) : realListen.call(this, port, ...rest));
+  const noCallbacks = hit.rest.filter((x) => typeof x !== 'function');
   const emit = this.emit;
   let tries = 0;
   this.emit = function (event, err, ...rest) {
-    if (event === 'error' && err?.code === 'EADDRINUSE' && tries++ < 200) { bind(pick()); return true; }
+    if (event === 'error' && err?.code === 'EADDRINUSE' && tries++ < 200) { bind(pick(), noCallbacks); return true; }
     return emit.call(this, event, err, ...rest);
   };
   this.once('listening', () => { this.emit = emit; });
