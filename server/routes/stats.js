@@ -11,6 +11,10 @@ import { userToday } from '../lib/user-zone.js';
 import { weekStart } from '../../src/lib/week-start.js';
 import { userWeekStart } from '../lib/week-start-pref.js';
 import { linkRowNames } from '../lib/exercise-names.js';
+import { libraryQuery, libraryEntry } from '../../src/lib/catalog/normalized.js';
+
+// exercise_id -> what the library shows of it (muscles, load type).
+const library = (where = '', ...args) => new Map(db.prepare(libraryQuery + where).all(...args).map(r => [r.id, libraryEntry(r)]));
 
 const router = Router();
 router.use(requireAuth);
@@ -43,9 +47,8 @@ function getAllWorkouts(userId) {
 // "unset" — the resolver falls through to 'bilateral' server-side (client
 // still applies its per-user pref before rendering). See issue #24.
 function loadLibraryLoadTypes() {
-  const rows = db.prepare('SELECT id, load_type FROM exercises WHERE load_type IS NOT NULL').all();
   const map = new Map();
-  for (const r of rows) map.set(r.id, r.load_type);
+  for (const [id, e] of library()) if (e.load_type) map.set(id, e.load_type);
   return map;
 }
 
@@ -101,8 +104,7 @@ router.get('/progress/:exerciseId', wrap((req, res) => {
   const exerciseId = parseInt(req.params.exerciseId);
   const { start, end } = req.query;
   const rows = getWorkouts(uid(req), start, end);
-  const libRow = db.prepare('SELECT load_type FROM exercises WHERE id = ?').get(exerciseId);
-  const libLoadType = libRow?.load_type || null;
+  const libLoadType = library(' WHERE e.id = ?', exerciseId).get(exerciseId)?.load_type || null;
   const progress = [];
   for (const row of rows) {
     const ex = row.exercises.find(e => e.exercise_id === exerciseId);
@@ -154,13 +156,8 @@ router.get('/muscle-group-volume', wrap((req, res) => {
   // 'other' bucket and skew Muscle Balance. Cleared rows still hold
   // their `primary_muscles` / `category` — soft delete only hides them
   // from the picker, not from stats resolvers.
-  const exRows = db.prepare('SELECT id, primary_muscles, category, load_type FROM exercises').all();
   const exMap = {};
-  for (const ex of exRows) {
-    let muscles = [];
-    try { muscles = JSON.parse(ex.primary_muscles || '[]'); } catch {}
-    exMap[ex.id] = { muscles, category: ex.category || 'other', load_type: ex.load_type || null };
-  }
+  for (const [id, e] of library()) exMap[id] = { muscles: e.primary, category: e.category || 'other', load_type: e.load_type };
 
   const out = {};
   for (const row of rows) {
@@ -199,14 +196,8 @@ router.get('/muscle-group-volume', wrap((req, res) => {
 router.get('/muscle-effective-sets', wrap((req, res) => {
   const { start, end } = req.query;
   const rows = getWorkouts(uid(req), start, end);
-  const exRows = db.prepare('SELECT id, primary_muscles, secondary_muscles, category FROM exercises').all();
   const exMap = {};
-  for (const ex of exRows) {
-    let primary = [], secondary = [];
-    try { primary = JSON.parse(ex.primary_muscles || '[]'); } catch {}
-    try { secondary = JSON.parse(ex.secondary_muscles || '[]'); } catch {}
-    exMap[ex.id] = { primary, secondary, category: (ex.category || '').toLowerCase() };
-  }
+  for (const [id, e] of library()) exMap[id] = { primary: e.primary, secondary: e.secondary, category: e.category.toLowerCase() };
 
   const load = {};
   for (const row of rows) {

@@ -35,7 +35,7 @@ test('an archive without catalog tables keeps the global catalog and drops priva
   const alias = db.prepare("SELECT * FROM exercise_names WHERE id='u7.mine'").get();
   assert.ok(alias.deleted_at);
   assert.equal(alias.text, '');
-  assert.deepEqual(first().equipment, ['bench']);
+  assert.deepEqual(first().equipment, ['Bench']);
 });
 
 test('an archive with catalog tables replaces them', () => {
@@ -53,7 +53,7 @@ test('re-applying the packs revives a tombstoned canonical row', () => {
   for (const t of catalogTables) db.exec(`UPDATE ${t} SET deleted_at=datetime('now') WHERE deleted_at IS NULL`);
   applyEnrichmentPack(rows, opts);
   assert.equal(first().canonical_uuid, uuid);
-  assert.deepEqual(first().equipment, ['bench']);
+  assert.deepEqual(first().equipment, ['Bench']);
   const changes = db.prepare('SELECT total_changes() n').pluck();
   const before = changes.get();
   applyEnrichmentPack(rows, opts);

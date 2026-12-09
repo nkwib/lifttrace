@@ -23,7 +23,8 @@ test('only reviewed values and members reach the canonical library, repeat apply
   const source = db.prepare('SELECT * FROM exercises ORDER BY id').all();
   assert.equal(source[0].equipment,'["Machine"]');
   const [first,second,third] = catalogRows(source,null,'it');
-  assert.deepEqual(first.equipment,['bench']);
+  assert.deepEqual(first.equipment,['Bench']);
+  assert.deepEqual(first.equipment_ids,['bench']);
   assert.equal(first.canonical_uuid,second.canonical_uuid);
   assert.equal(third.canonical_uuid,null);
   assert.equal(first.set_type,null);

@@ -31,6 +31,9 @@ const _ALIAS = {
   glutes: 'gluteal', gluteal: 'gluteal', abductors: 'gluteal',
   delts: 'deltoids', deltoids: 'deltoids', shoulders: 'deltoids',
   'rear deltoids': 'deltoids', 'rotator cuff': 'deltoids',
+  // The app's own slugs (src/lib/workout.js MUSCLES), also what accepted
+  // enrichment shows.
+  'front delts': 'deltoids', 'side delts': 'deltoids', 'rear delts': 'deltoids',
   'upper back': 'upper-back', lats: 'upper-back', 'latissimus dorsi': 'upper-back',
   back: 'upper-back', rhomboids: 'upper-back',
   calves: 'calves', soleus: 'calves',

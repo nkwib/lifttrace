@@ -1,6 +1,6 @@
 import { mediaQuery, groupMedia, selectMedia } from './catalog/media.js';
 import { pickerRows } from './catalog/picker.js';
-import { normalizationQuery, normalizedRow } from './catalog/normalized.js';
+import { normalizationQuery, normalizedRow, libraryQuery, libraryEntry } from './catalog/normalized.js';
 import { visibleName, groupNames, namedRow, aliasInput, aliasId, insertAlias, deleteAlias } from './catalog/names.js';
 import { wgerMetadata } from './catalog/wger-import.js';
 import { newUuid } from './workout-uuid.js';
@@ -1382,16 +1382,9 @@ const Stats = {
   },
   async _library() {
     // Includes cleared library rows (#49) so old sets still resolve.
-    const rows = await dbQuery(`SELECT id, primary_muscles, secondary_muscles, category, load_type FROM exercises`, []);
+    // What the library shows of each exercise (catalog/normalized.js), as the server counts it.
     const map = new Map();
-    for (const r of rows) {
-      map.set(Number(r.id), {
-        primary: _parseJson(r.primary_muscles, []),
-        secondary: _parseJson(r.secondary_muscles, []),
-        category: r.category || '',
-        load_type: r.load_type || null,
-      });
-    }
+    for (const r of await dbQuery(libraryQuery, [])) map.set(Number(r.id), libraryEntry(r));
     return map;
   },
   async earliestWorkoutDate() {

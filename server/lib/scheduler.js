@@ -14,6 +14,7 @@ import { zoneFor } from './user-zone.js';
 import { nextProgramDay } from './program-next-day.js';
 import { readSettingRaw } from './secret-settings.js';
 import { linkRowNames } from './exercise-names.js';
+import { libraryQuery, libraryEntry } from '../../src/lib/catalog/normalized.js';
 
 /**
  * Server-side scheduler — runs every 15 minutes.
@@ -285,10 +286,9 @@ function _localWeekday(timezone) {
 // rows, as Muscle Balance does, so sets logged against them still resolve.
 function _exerciseLibrary() {
   const map = new Map();
-  for (const ex of db.prepare('SELECT id, primary_muscles, category, load_type FROM exercises').all()) {
-    let muscles = [];
-    try { muscles = JSON.parse(ex.primary_muscles || '[]'); } catch {}
-    map.set(ex.id, { muscles, category: ex.category || 'other', load_type: ex.load_type || null });
+  for (const r of db.prepare(libraryQuery).all()) {
+    const e = libraryEntry(r);
+    map.set(r.id, { muscles: e.primary, category: e.category || 'other', load_type: e.load_type });
   }
   return map;
 }
