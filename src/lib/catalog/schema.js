@@ -41,10 +41,12 @@ export const catalogSchema = `
     updated_at TEXT NOT NULL DEFAULT (datetime('now')), deleted_at TEXT
   );
   CREATE INDEX IF NOT EXISTS idx_reviews_source ON exercise_reviews(source,external_id,field);
-  CREATE VIEW IF NOT EXISTS active_exercise_links AS
+  DROP VIEW IF EXISTS catalog_names;
+  DROP VIEW IF EXISTS active_exercise_links;
+  CREATE VIEW active_exercise_links AS
     SELECT l.* FROM exercise_links l JOIN canonical_exercises c ON c.uuid=l.canonical_uuid
     WHERE l.deleted_at IS NULL AND c.deleted_at IS NULL;
-  CREATE VIEW IF NOT EXISTS catalog_names AS
+  CREATE VIEW catalog_names AS
     SELECT n.exercise_id AS target_id, n.* FROM exercise_names n
     WHERE n.deleted_at IS NULL AND n.exercise_id IS NOT NULL
     UNION ALL

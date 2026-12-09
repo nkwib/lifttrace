@@ -1,23 +1,36 @@
 // Free-db's gif_url is the end JPEG of a pair. It must come from the
 // same source row as the start. Only ExerciseDB OSS supplies an animation.
+// A wger row imported before exercise_media keeps its own picture and video,
+// with the row's credit, until a re-import writes its media rows. Liveness
+// checks store these under the catalog/ ids, never as imported media.
+const imported = alias => `${alias}.id NOT LIKE 'catalog/%'`;
+const credit = {
+  'free-db': ["'https://github.com/yuhonas/free-exercise-db'", 'NULL', "'Unlicense'", "'https://unlicense.org/'"],
+  'exercisedb-oss': ["'https://oss.exercisedb.dev/'", 'NULL', "'unknown'", 'NULL'],
+  wger: ["'https://wger.de/en/exercise/' || e.external_id || '/view/'", 'e.license_author', 'e.license', 'e.license_url'],
+};
 const legacyTypes = [
   ['free-db','start','img_url'], ['free-db','end','gif_url'], ['exercisedb-oss','animation','gif_url'],
+  ['wger','still','img_url'], ['wger','video','video_url'],
 ];
 const legacy = legacyTypes.map(([source,kind,column]) => {
   const id = `'catalog/' || e.id || '/${kind}'`;
-  const oss = source === 'exercisedb-oss';
+  const [sourceUrl,author,license,licenseUrl] = credit[source];
   return `SELECT ${id} AS id,e.id AS exercise_id,'${kind}' AS kind,e.${column} AS url,e.source,
-    ${oss ? "'https://oss.exercisedb.dev/'" : "'https://github.com/yuhonas/free-exercise-db'"} AS source_url,
-    NULL AS author,'${oss ? 'unknown' : 'Unlicense'}' AS license,
-    ${oss ? 'NULL' : "'https://unlicense.org/'"} AS license_url,0 AS is_main,m.status,m.checked_at
+    ${sourceUrl} AS source_url,${author} AS author,${license} AS license,${licenseUrl} AS license_url,
+    0 AS is_main,m.status,m.checked_at
     FROM exercises e LEFT JOIN exercise_media m ON m.id=${id} AND m.url=e.${column}
-    WHERE e.is_global=1 AND e.source='${source}' AND e.deleted_at IS NULL AND length(e.${column})>0`;
+    WHERE e.is_global=1 AND e.source='${source}' AND e.deleted_at IS NULL AND length(e.${column})>0
+    ${source === 'wger' ? `AND NOT EXISTS (SELECT 1 FROM exercise_media x WHERE x.exercise_id=e.id AND x.deleted_at IS NULL AND ${imported('x')})` : ''}`;
 });
 
-export const mediaSchema = `CREATE VIEW IF NOT EXISTS catalog_media_assets AS
+// Views hold no data. Rebuilt on every open so a changed definition reaches
+// databases that created an older one.
+export const mediaSchema = `DROP VIEW IF EXISTS catalog_media_assets;
+  CREATE VIEW catalog_media_assets AS
   SELECT m.id,m.exercise_id,m.kind,m.url,m.source,m.source_url,m.author,m.license,m.license_url,m.is_main,m.status,m.checked_at
   FROM exercise_media m JOIN exercises e ON e.id=m.exercise_id
-  WHERE m.source='wger' AND e.source='wger' AND e.is_global=1 AND m.deleted_at IS NULL AND e.deleted_at IS NULL
+  WHERE m.source='wger' AND e.source='wger' AND e.is_global=1 AND m.deleted_at IS NULL AND e.deleted_at IS NULL AND ${imported('m')}
   UNION ALL ${legacy.join('\n UNION ALL ')};`;
 
 export const mediaQuery = `WITH requested AS (SELECT value AS id FROM json_each(?)),
