@@ -15,7 +15,8 @@
   import { exerciseLoadTypes, exerciseSetTypes, exerciseDistanceUnits, exerciseNotes, trackRpe, showPlateSplit } from '../../stores/settings.js';
   import { holdTimer, holdResult, startHold, stopHold, consumeHoldResult, holdMatches } from '../../stores/holdTimer.js';
   import { applyHold } from '../../lib/holdPhase.js';
-  import { nextTarget } from '../../lib/progression.js';
+  import { nextTarget, warmupOptsFor } from '../../lib/progression.js';
+  import StickyNote from './StickyNote.svelte';
   import LoadTypeMenu from '../ui/LoadTypeMenu.svelte';
   import { platesPerSide, formatPerSide } from '../../lib/plates.js';
   import { barWeightForEquipment } from '../../lib/equipment.js';
@@ -344,8 +345,8 @@
     for (let k = 0; k <= i; k++) if (!sets[k]?.warmup && !sets[k]?.drop) n++;
     return n;
   }
-  // null only when the library lists equipment and none of it is a bar
-  // (dumbbell, machine, cable, Smith); unknown or failed keeps the default bar.
+  // The bar and the step grid of the library equipment (warmupOptsFor);
+  // unknown or failed keeps the default bar and plate step.
   async function warmupOpts() {
     const id = exercise.exercise_id;
     if (!id) return {};
@@ -357,8 +358,7 @@
         _equipById.set(id, eq);
       } catch { return {}; }
     }
-    if (!eq.length) return {};
-    return barWeightForEquipment(eq, unit === 'kg' ? 'kg' : 'lbs') == null ? { bar: null } : {};
+    return warmupOptsFor(eq, unit, workingWeight);
   }
   async function addWarmups() {
     const generated = generateWarmupSets(workingWeight, unit, await warmupOpts());
@@ -563,11 +563,7 @@
     </div>
 
     {#if $exerciseNotes?.[exercise.exercise_id]}
-      <button type="button" class="sticky-note tap" title={$exerciseNotes[exercise.exercise_id]}
-        aria-label={$_('exercise_info.note_chip_label')} on:click|stopPropagation={() => dispatch('info')}>
-        <span class="material-symbols-rounded" aria-hidden="true">sticky_note_2</span>
-        <span class="sticky-text">{$exerciseNotes[exercise.exercise_id]}</span>
-      </button>
+      <StickyNote text={$exerciseNotes[exercise.exercise_id]} on:open={() => dispatch('info')} />
     {/if}
 
     {#if exercise.target_weight || (!notReps && exercise.target_reps) || (timed && exercise.target_duration) || (setType === 'distance' && exercise.target_distance) || (setType === 'calories' && exercise.target_calories) || exercise.notes || progressionSuggestion}
@@ -811,13 +807,6 @@
     background: var(--surface-2); border-radius: var(--radius-full);
     color: var(--text-2);
   }
-  .sticky-note {
-    display: flex; align-items: center; gap: 6px; max-width: 100%; margin: 4px 0 0;
-    padding: 4px 10px; border: 1px solid var(--accent); border-radius: var(--radius-full);
-    background: var(--accent-dim); color: var(--text-1); font: inherit; font-size: 12px; cursor: pointer;
-  }
-  .sticky-note .material-symbols-rounded { font-size: 14px; color: var(--accent); flex: none; }
-  .sticky-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .target-note { font-size: 12px; color: var(--text-3); font-style: italic; }
   .btn-icon-sm {
     width: 28px; height: 28px; padding: 0;

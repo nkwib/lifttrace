@@ -138,6 +138,10 @@ export function linkByName(exercises, library, fold) {
  * the bar. A light load gets fewer steps (25 kg: bar x 8, 22.5 x 2), not a
  * ramp that goes down.
  *
+ * Optional third arg { step }: the grid the ramp rounds to (a positive
+ * number); omitted keeps 2.5 kg / 5 lbs. The Diary passes the step of the
+ * exercise's equipment (kg dumbbells go in 2s), see warmupOptsFor.
+ *
  * Optional third arg { bar }: omitted or undefined keeps the default barbell
  * (45 lb / 20 kg); a number starts from that bar; null means no bar
  * (dumbbell, machine, cable), so the ramp is 40% x 8, 60% x 5, 80% x 3 of the
@@ -147,8 +151,9 @@ export function linkByName(exercises, library, fold) {
  */
 export function generateWarmupSets(workingWeight, unit = 'lbs', opts = {}) {
   const W = parseFloat(workingWeight) || 0;
-  const step = unit === 'kg' ? 2.5 : 5;
-  const roundTo = (n) => Math.round(n / step) * step;
+  const step = opts && opts.step > 0 ? opts.step : (unit === 'kg' ? 2.5 : 5);
+  // Rounded to 1e-6 so a 2 kg or 2.5 kg multiple carries no float dust.
+  const roundTo = (n) => Math.round(Math.round(n / step) * step * 1e6) / 1e6;
   const base = { completed: false, warmup: true, notes: '' };
   if (opts && opts.bar === null) {
     const out = [];

@@ -36,7 +36,7 @@ test('zero weight null; split reps via repsOf', () => {
 });
 test('ExerciseCard wiring', () => {
   const src = readFileSync(new URL('../src/components/diary/ExerciseCard.svelte', import.meta.url), 'utf8');
-  assert.match(src, /import \{ nextTarget \} from '\.\.\/\.\.\/lib\/progression\.js'/);
+  assert.match(src, /import \{ nextTarget(, warmupOptsFor)? \} from '\.\.\/\.\.\/lib\/progression\.js'/);
   assert.doesNotMatch(src, /split\(\/\[-\\u2013\]\/\)/);
   assert.doesNotMatch(src, /Last session hit target reps/);
 });

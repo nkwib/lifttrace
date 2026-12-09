@@ -18,8 +18,6 @@ What the autonomous improvement run did not finish or could not verify. Everythi
 
 ## Gaps from merging `lab` (lab-next only)
 - Lab's Statistics range window (`days=` on `/api/workout/recent`) was not kept on the client: our loader reruns only on Track Cardio and sync, not on range change. The server parameter stays. Statistics still reads 365 workouts.
-- Superset members in lab's round-by-round layout use barbell warm-ups (not equipment-aware) and do not show per-exercise sticky notes.
-- Finished rounds fold on click only (pointer); the folded summary row reopens them.
 
 ## Rejected by the round table
 - `GET /api/cardio` ignoring a lone start or end bound (1 of 3 approvals).

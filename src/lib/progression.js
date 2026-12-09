@@ -1,6 +1,6 @@
 // Pure "what to try next" rule for the Diary progression chip. No svelte or
 // i18n imports: returns a reasonKey + values so the caller translates.
-import { normalizeEquipment } from './equipment.js';
+import { normalizeEquipment, barWeightForEquipment } from './equipment.js';
 import { estimateOneRm } from './one-rm.js';
 import { setKind, setReps } from './workout.js';
 
@@ -48,6 +48,22 @@ export function stepFor(unit, equipment, weight) {
   const w = parseFloat(weight);
   if (coarse > step && w > 0 && !isMultiple(w, step) && isMultiple(w, coarse)) return coarse;
   return step;
+}
+
+/**
+ * Options for generateWarmupSets from the exercise's library equipment (the
+ * array or string the card already reads), shared by single cards and superset
+ * members: the barbell's bar, or none for dumbbell / cable / machine / Smith,
+ * and the step of that equipment's grid at the working weight. Unknown
+ * equipment (empty) keeps the default bar and the plain plate step.
+ */
+export function warmupOptsFor(equipment, unit, workingWeight) {
+  const raw = Array.isArray(equipment) ? equipment.join(' ') : String(equipment || '');
+  if (!raw.trim()) return {};
+  const u = unit === 'kg' ? 'kg' : 'lbs';
+  const opts = { step: stepFor(u, raw, workingWeight) };
+  if (barWeightForEquipment(raw, u) == null) opts.bar = null;
+  return opts;
 }
 
 /**

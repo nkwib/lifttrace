@@ -27,9 +27,10 @@
     resolveLoadType, resolveSetType, rowShape, distanceUnitOf, fmtSetLabel, fmtSetDuration, parseDuration,
     lastCompletedSession, generateWarmupSets, volumeDelta, withSetUpdated, holdSides, setReps,
   } from '../../lib/workout.js';
-  import { nextTarget } from '../../lib/progression.js';
+  import { nextTarget, warmupOptsFor } from '../../lib/progression.js';
+  import StickyNote from './StickyNote.svelte';
   import { supersetRounds, withRoundAdded, memberLetters } from '../../lib/supersetRounds.js';
-  import { exerciseLoadTypes, exerciseSetTypes, exerciseDistanceUnits } from '../../stores/settings.js';
+  import { exerciseLoadTypes, exerciseSetTypes, exerciseDistanceUnits, exerciseNotes } from '../../stores/settings.js';
   import { holdTimer, holdResult, startHold, stopHold, consumeHoldResult, holdMatches } from '../../stores/holdTimer.js';
   import { applyHold } from '../../lib/holdPhase.js';
 
@@ -175,7 +176,7 @@
       total: working.length,
       // Offered until the first working set is done, as after it a ramp
       // has nothing left to warm up for.
-      canWarmUp: !notReps && !sets.some(s => s.warmup) && workingWeight > 0 && !working.some(s => s.completed),
+      canWarmUp: !notReps && !(ex.exercise_id != null && equipById[ex.exercise_id] === undefined) && !sets.some(s => s.warmup) && workingWeight > 0 && !working.some(s => s.completed),
       workingWeight,
       progression: (notReps || !last || (ex.exercise_id != null && equipById[ex.exercise_id] === undefined)) ? null : nextTarget({
         targetReps: ex.target_reps,
@@ -197,6 +198,8 @@
     const s = w[number - 1];
     return s ? fmtSetLabel({ set_type: member.last.set_type }, s, member.distanceUnit) : '';
   }
+
+  const noteOf = (ex) => (ex.exercise_id != null && $exerciseNotes?.[ex.exercise_id]) || '';
 
   function hasTargets(mb) {
     const ex = mb.ex;
@@ -220,7 +223,12 @@
   }
   function addWarmups(m) {
     const ex = exercises[m];
-    const generated = generateWarmupSets(members[m].workingWeight, unit);
+    const id = ex.exercise_id;
+    // The member's library equipment, as the single card reads it. Until the
+    // lookup lands (canWarmUp waits for it) nothing is added.
+    if (id != null && equipById[id] === undefined) return;
+    const w = members[m].workingWeight;
+    const generated = generateWarmupSets(w, unit, warmupOptsFor(id != null ? equipById[id] : [], unit, w));
     if (generated.length === 0) return;
     send(m, { ...ex, sets: [...generated, ...(ex.sets || [])] });
   }
@@ -508,6 +516,10 @@
                 </div>
               {/if}
 
+              {#if noteOf(mb.ex)}
+                <div class="ss-member-note"><StickyNote text={noteOf(mb.ex)} on:open={() => dispatch('info', { idx: startIdx + i })} /></div>
+              {/if}
+
               <!-- Coach feedback for THIS member, matched by the exercise's
                    uuid, falling back to its position for notes written
                    before notes carried one. -->
@@ -571,17 +583,21 @@
         <div class="ss-rounds">
           {#if layout.warmups.length}
             {#if warmupsDone && !reopened.has('w')}
-              <button class="ss-round-summary" on:click={() => toggleRound('w')} transition:slide={{ duration: 160 }}>
+              <button class="ss-round-summary" aria-expanded="false" on:click={() => toggleRound('w')} transition:slide={{ duration: 160 }}>
                 <span class="material-symbols-rounded ss-round-check" aria-hidden="true">check_circle</span>
                 <span class="ss-round-title">{$_('superset_card.warmups')}</span>
                 <span class="ss-round-sets">{summaryOf(layout.warmups)}</span>
               </button>
             {:else}
               <div class="ss-round warmups" transition:slide={{ duration: 160 }}>
-                <div class="ss-round-head" class:clickable={warmupsDone} use:pointerClick={() => warmupsDone && toggleRound('w')}>
-                  <span class="ss-round-title">{$_('superset_card.warmups')}</span>
-                  {#if warmupsDone}<span class="material-symbols-rounded ss-round-fold" aria-hidden="true">expand_less</span>{/if}
-                </div>
+                {#if warmupsDone}
+                  <button type="button" class="ss-round-head clickable" aria-expanded="true" on:click={() => toggleRound('w')}>
+                    <span class="ss-round-title">{$_('superset_card.warmups')}</span>
+                    <span class="material-symbols-rounded ss-round-fold" aria-hidden="true">expand_less</span>
+                  </button>
+                {:else}
+                  <div class="ss-round-head"><span class="ss-round-title">{$_('superset_card.warmups')}</span></div>
+                {/if}
                 {#each layout.warmups as e (`${e.member}:${e.setIdx}`)}
                   <div class="ss-entry" class:linked={!letters[e.member]}>
                     <div class="ss-entry-caption">
@@ -613,17 +629,21 @@
 
           {#each layout.rounds as round (round.number)}
             {#if round.done && !reopened.has(round.number)}
-              <button class="ss-round-summary" on:click={() => toggleRound(round.number)} transition:slide={{ duration: 160 }}>
+              <button class="ss-round-summary" aria-expanded="false" on:click={() => toggleRound(round.number)} transition:slide={{ duration: 160 }}>
                 <span class="material-symbols-rounded ss-round-check" aria-hidden="true">check_circle</span>
                 <span class="ss-round-title">{$_('superset_card.round', { values: { n: round.number } })}</span>
                 <span class="ss-round-sets">{summaryOf(round.entries)}</span>
               </button>
             {:else}
               <div class="ss-round" class:current={round.number === layout.current} transition:slide={{ duration: 160 }}>
-                <div class="ss-round-head" class:clickable={round.done} use:pointerClick={() => round.done && toggleRound(round.number)}>
-                  <span class="ss-round-title">{$_('superset_card.round', { values: { n: round.number } })}</span>
-                  {#if round.done}<span class="material-symbols-rounded ss-round-fold" aria-hidden="true">expand_less</span>{/if}
-                </div>
+                {#if round.done}
+                  <button type="button" class="ss-round-head clickable" aria-expanded="true" on:click={() => toggleRound(round.number)}>
+                    <span class="ss-round-title">{$_('superset_card.round', { values: { n: round.number } })}</span>
+                    <span class="material-symbols-rounded ss-round-fold" aria-hidden="true">expand_less</span>
+                  </button>
+                {:else}
+                  <div class="ss-round-head"><span class="ss-round-title">{$_('superset_card.round', { values: { n: round.number } })}</span></div>
+                {/if}
                 {#each round.entries as e (`${e.member}:${e.setIdx}`)}
                   <div class="ss-entry" class:linked={!letters[e.member]}>
                     {#if !e.set.drop}
@@ -787,6 +807,7 @@
     overflow: hidden; overflow-wrap: anywhere;
   }
   .ss-member-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  .ss-member-note { padding: 0 0 0 30px; }
   .ss-member-targets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0 0 30px; }
 
   .load-chip {
@@ -861,7 +882,11 @@
     box-shadow: inset 0 0 0 1px var(--accent-dim);
   }
   .ss-round-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 2px; }
-  .ss-round-head.clickable { cursor: pointer; }
+  .ss-round-head.clickable {
+    cursor: pointer; width: 100%; background: none; border: 0; color: inherit; font: inherit;
+    text-align: left; border-radius: var(--radius-sm);
+  }
+  .ss-round-head.clickable:focus-visible, .ss-round-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .ss-round-title {
     font-size: 11px; font-weight: 700; color: var(--text-3);
     text-transform: uppercase; letter-spacing: 0.06em; flex-shrink: 0;

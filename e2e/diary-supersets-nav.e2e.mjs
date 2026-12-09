@@ -197,6 +197,65 @@ for (const view of ['narrow', 'desktop']) {
   });
 }
 
+test('superset members: equipment warm-ups, sticky note, keyboard folding', async (t) => {
+  await member.call('PUT', '/api/settings', { key: 'weightUnit', value: 'kg' });
+  const mk = (name, equipment) => member.call('POST', '/api/exercises', { name, category: 'strength', primary_muscles: ['chest'], equipment });
+  const db = await mk('Delta Dumbbell Press', ['dumbbell']);
+  const bb = await mk('Echo Barbell Row', ['barbell']);
+  await member.call('PUT', '/api/settings', { key: 'exerciseNotes', value: { [db.id]: 'Bench at 30 degrees' } });
+  await member.call('DELETE', `/api/workout/${iso(0)}`);
+  const sets = (weight) => [1, 2].map(() => ({ weight, reps: 8, completed: false }));
+  await member.call('PUT', `/api/workout/${iso(0)}`, {
+    name: 'Superset parity',
+    exercises: [[db, 26], [bb, 60]].map(([e, w]) => ({ exercise_id: e.id, name: e.name, exercise_name: e.name, superset_id: 'ss-parity', superset_size: 2, sets: sets(w) })),
+  });
+  const page = await openPage(server, member, { view: 'narrow' });
+  await goto(page, '/');
+  const dbCard = page.locator('.ss-member').filter({ hasText: db.name }).first();
+  await dbCard.waitFor();
+
+  await t.test('a dumbbell member warms up on its own grid, not the barbell one', async () => {
+    await dbCard.getByRole('button', { name: /Warm-ups/ }).click();
+    await poll(async () => {
+      const w = (await member.call('GET', `/api/workout/${iso(0)}`)).workout.exercises.find((e) => e.exercise_id === db.id);
+      const ws = w.sets.filter((x) => x.warmup).map((x) => x.weight);
+      return { ok: ws.length > 0, value: ws };
+    }, 'dumbbell warm-ups saved').then((ws) => assert.deepEqual(ws, [10, 16, 20]));
+  });
+
+  await t.test("a member's sticky note shows and opens its info", async () => {
+    const note = dbCard.locator('.sticky-note');
+    assert.equal(await note.count(), 1);
+    assert.match(await note.innerText(), /Bench at 30 degrees/);
+    await note.click();
+    await page.getByRole('dialog').first().waitFor();
+    await page.keyboard.press('Escape');
+  });
+
+  await t.test('a finished round folds and reopens from the keyboard', async () => {
+    const ss = page.locator('.ss-rounds');
+    // Round 1 done: tick its two sets.
+    await member.call('DELETE', `/api/workout/${iso(0)}`);
+    await member.call('PUT', `/api/workout/${iso(0)}`, {
+      name: 'Superset parity',
+      exercises: [[db, 26], [bb, 60]].map(([e, w]) => ({ exercise_id: e.id, name: e.name, exercise_name: e.name, superset_id: 'ss-parity', superset_size: 2, sets: [{ weight: w, reps: 8, completed: true }, { weight: w, reps: 8, completed: false }] })),
+    });
+    await await page.reload();
+    const summary = ss.locator('button.ss-round-summary').first();
+    await summary.waitFor();
+    assert.equal(await summary.getAttribute('aria-expanded'), 'false');
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    const head = ss.locator('button.ss-round-head').first();
+    await head.waitFor();
+    assert.equal(await head.getAttribute('aria-expanded'), 'true');
+    await head.focus();
+    await page.keyboard.press('Space');
+    await ss.locator('button.ss-round-summary').first().waitFor();
+  });
+  await page.context().close();
+});
+
 test('month calendar honors the week-start setting', async (t) => {
   const page = await openPage(server, member, { view: 'phone' });
   const setStart = async (value) => {

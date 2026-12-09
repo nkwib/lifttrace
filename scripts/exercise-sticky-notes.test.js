@@ -31,6 +31,8 @@ test('note editor and chip are wired, never as raw html', () => {
   assert.match(info, /bind:value=\{noteDraft\} on:blur=\{saveNote\}/);
   assert.match(info, /onDestroy\(saveNote\)/);
   const card = read('../src/components/diary/ExerciseCard.svelte');
-  assert.match(card, /class="sticky-note/);
-  assert.doesNotMatch(info + card, /\{@html[^}]*[nN]ote/);
+  const chip = read('../src/components/diary/StickyNote.svelte');
+  assert.match(chip, /class="sticky-note/);
+  assert.match(card, /<StickyNote /);
+  assert.doesNotMatch(info + card + chip, /\{@html[^}]*[nN]ote/);
 });
