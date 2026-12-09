@@ -91,7 +91,7 @@ function applyNames(row,e,d,entry,value) {
       row.license?.name ?? null,row.license?.url ?? null,row.attribution?.source_url ?? null,row.attribution?.author ?? null);
   }
   db.prepare(`UPDATE exercise_names SET deleted_at=datetime('now'),updated_at=datetime('now')
-    WHERE exercise_id=? AND scope='global' AND source IN ('owner','llm','llm-normalized') AND locale=?
+    WHERE exercise_id=? AND scope='global' AND (source='owner' OR source LIKE 'llm%') AND locale=?
     AND (kind='name')=? AND deleted_at IS NULL AND id NOT IN (SELECT value FROM json_each(?))`)
     .run(e.id,locale,Number(!d.field.endsWith('_aliases')),JSON.stringify(ids));
 }

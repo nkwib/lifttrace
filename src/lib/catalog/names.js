@@ -14,8 +14,11 @@ export function localeNames(names, locale) {
 
 export function namedRow(row, all, locale) {
   const names = localeNames(all,locale);
+  // Every model-proposed name the owner accepted (llm, v2's llm-senior, ...)
+  // ranks after the source's own translation; llm-normalized before it.
+  const rank = source => source === 'llm-normalized' ? 'llm-normalized' : source.startsWith('llm') ? 'llm' : source;
   const preferred = ['owner','llm-normalized','catalog','llm']
-    .map(source => names.find(n => n.kind === 'name' && n.source === source)).find(Boolean);
+    .map(source => names.find(n => n.kind === 'name' && rank(n.source) === source)).find(Boolean);
   return {...row,names,display_name:preferred?.text ?? row.name,
     aliases:[...new Set(all.map(n => n.text))]};
 }
