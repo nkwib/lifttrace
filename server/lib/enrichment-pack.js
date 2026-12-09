@@ -43,10 +43,10 @@ const linkOf = e => db.prepare('SELECT * FROM exercise_links WHERE source=? AND 
 function canonicalFor(e, revision, target, confidence = null) {
   const link = linkOf(e);
   const uuid = target || link?.canonical_uuid || randomUUID();
-  if (!db.prepare('SELECT 1 FROM canonical_exercises WHERE uuid=?').get(uuid)) {
-    const slug = foldText(e.name).replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'exercise';
-    db.prepare('INSERT INTO canonical_exercises(uuid,slug) VALUES(?,?)').run(uuid,slug);
-  }
+  const slug = foldText(e.name).replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'exercise';
+  // A restore or an emptied group may have tombstoned it: a live link revives it.
+  db.prepare(`INSERT INTO canonical_exercises(uuid,slug) VALUES(?,?) ON CONFLICT(uuid) DO UPDATE SET
+    deleted_at=NULL,updated_at=datetime('now') WHERE deleted_at IS NOT NULL`).run(uuid,slug);
   db.prepare(`INSERT INTO exercise_links(canonical_uuid,source,external_id,exercise_id,revision,confidence,reviewed_by)
     VALUES(?,?,?,?,?,?,'owner') ON CONFLICT(source,external_id) DO UPDATE SET
     canonical_uuid=excluded.canonical_uuid,exercise_id=excluded.exercise_id,revision=excluded.revision,

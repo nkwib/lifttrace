@@ -1,4 +1,5 @@
-import { catalogReplace, catalogTables } from '../../src/lib/catalog/transfer.js';
+import { catalogTables } from '../../src/lib/catalog/transfer.js';
+import { restoreCatalog } from '../lib/catalog-restore.js';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -342,19 +343,7 @@ function restoreFromZip(zip) {
     const insExercise = db.prepare(`INSERT OR IGNORE INTO exercises (id,name,category,primary_muscles,secondary_muscles,equipment,instructions,tips,img_url,gif_url,video_url,external_id,source,is_global,created_by,created_at,load_type,set_type,field_times,deleted_at,license,license_url,license_author) VALUES (@id,@name,@category,@primary_muscles,@secondary_muscles,@equipment,@instructions,@tips,@img_url,@gif_url,@video_url,@external_id,@source,@is_global,@created_by,@created_at,@load_type,@set_type,@field_times,@deleted_at,@license,@license_url,@license_author)`);
     for (const e of data.exercises || []) insExercise.run({ license:null, license_url:null, license_author:null, load_type: null, set_type: null, field_times: null, deleted_at: null, ...e });
 
-    for (const table of catalogTables) {
-      // Devices that already pulled the old rows need their tombstones.
-      db.prepare(`UPDATE ${table} SET updated_at=datetime('now'),deleted_at=datetime('now') WHERE deleted_at IS NULL`).run();
-      if (table === 'exercise_names') {
-        db.prepare("DELETE FROM exercise_names WHERE scope='user' AND user_id IS NOT NULL AND user_id NOT IN (SELECT id FROM users)").run();
-        db.prepare("UPDATE exercise_names SET text='',fold='' WHERE scope='user' AND deleted_at IS NOT NULL").run();
-      }
-      const now = db.prepare("SELECT datetime('now') AS t").get().t;
-      for (const row of data[table] || []) {
-        const {statement,values} = catalogReplace(table,{...row,updated_at:now});
-        db.prepare(statement).run(...values);
-      }
-    }
+    restoreCatalog(data);
 
     const insProgram = db.prepare(`INSERT OR IGNORE INTO programs (id,name,description,goal,created_by,visibility,created_at,duration_weeks,advance_mode,on_complete,field_times,deleted_at) VALUES (@id,@name,@description,@goal,@created_by,@visibility,@created_at,@duration_weeks,@advance_mode,@on_complete,@field_times,@deleted_at)`);
     for (const p of data.programs || []) insProgram.run({ field_times: null, deleted_at: null, ..._withProgramDefaults(p) });
