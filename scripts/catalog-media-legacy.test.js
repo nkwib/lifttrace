@@ -49,3 +49,12 @@ test('boot replaces a view an older build created', () => {
   db.exec(catalogSchema);
   assert.deepEqual(views(), current);
 });
+
+test('a liveness check that finds nothing new does not make phones pull the row again', () => {
+  db.exec(`INSERT INTO exercise_media(id,exercise_id,kind,url,source,license,status,updated_at) VALUES ('n',902,'video','https://wger.de/media/n.mp4','wger','CC0','ok','2020-01-01 00:00:00')`);
+  const row = () => db.prepare("SELECT status,checked_at,updated_at FROM exercise_media WHERE id='n'").get();
+  recordMediaCheck('https://wger.de/media/n.mp4', 'ok', '2026-02-01');
+  assert.deepEqual(row(), { status: 'ok', checked_at: '2026-02-01', updated_at: '2020-01-01 00:00:00' });
+  recordMediaCheck('https://wger.de/media/n.mp4', 'dead', '2026-02-02');
+  assert.notEqual(row().updated_at, '2020-01-01 00:00:00');
+});
