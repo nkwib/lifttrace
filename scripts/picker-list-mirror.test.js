@@ -24,6 +24,8 @@ test('an unchanged picker list is not kept again, a changed one is, and offline 
   const url = '/api/exercises?view=picker&locale=en';
   const answers = () => env.dbs.get('lifttrace-offline-single').stores.get('answers').rows;
   const keptAt = () => answers().get(url)?.at;
+  // Kept as it came (a Blob), parsed only when read back offline.
+  const kept = async () => JSON.parse(await answers().get(url).body.text());
   assert.deepEqual(await (await mod.offlineFetch(url, {}, server)).json(), body);
   const first = keptAt();
   assert.ok(first);
@@ -33,11 +35,11 @@ test('an unchanged picker list is not kept again, a changed one is, and offline 
   body = [{ id: 1, ids: [1, 2], name: 'Squat' }]; tag = 'W/"b"';
   await (await mod.offlineFetch(url, {}, server)).json();
   assert.notEqual(keptAt(), 1);
-  assert.deepEqual(answers().get(url).body, body);
+  assert.deepEqual(await kept(), body);
   answers().delete(url);
   body = [...body]; // same tag, copy gone: kept again
   await (await mod.offlineFetch(url, {}, server)).json();
-  assert.deepEqual(answers().get(url).body, body);
+  assert.deepEqual(await kept(), body);
   down = true; setOnline(false);
   assert.deepEqual(await (await mod.offlineFetch(url, {}, server)).json(), body);
 });
