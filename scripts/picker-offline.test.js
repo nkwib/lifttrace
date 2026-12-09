@@ -44,6 +44,31 @@ test('offline, details of an exercise never opened come from the kept full libra
   assert.equal((await h.get('/api/exercises/9')).status === 200, false);
 });
 
+test('the library is kept as it came, unparsed, and still answers offline', async () => {
+  const h = await harness('blob');
+  await h.get('/api/exercises?view=picker&locale=en');
+  await h.get('/api/exercises');
+  // Parsing it and storing it as objects blocked the page while the sheet was open.
+  assert.ok(h.answers().get('/api/exercises').body instanceof Blob);
+  assert.ok(h.answers().get('/api/exercises?view=picker&locale=en').body instanceof Blob);
+  h.offline();
+  assert.deepEqual((await h.get('/api/exercises')).body, full);
+  assert.deepEqual((await h.get('/api/exercises?view=picker&locale=en')).body, lean);
+  assert.equal((await h.get('/api/exercises/8')).body.instructions, 'Pull');
+});
+
+test('the library a worker downloaded is kept once per ETag and answers offline', async () => {
+  const h = await harness('worker');
+  const blob = () => new Blob([JSON.stringify(full)], { type: 'application/json' });
+  await h.mod.keepAnswerBody('/api/exercises', blob(), 'W/"a"');
+  const first = h.answers().get('/api/exercises');
+  assert.ok(first.body instanceof Blob);
+  await h.mod.keepAnswerBody('/api/exercises', blob(), 'W/"a"');
+  assert.equal(h.answers().get('/api/exercises').at, first.at, 'the same library is not written again');
+  h.offline();
+  assert.equal((await h.get('/api/exercises/8')).body.instructions, 'Pull');
+});
+
 test('offline, the lean picker list never answers a full-list read, and the reverse', async () => {
   const h = await harness('views');
   await h.get('/api/exercises?view=picker&locale=en');
@@ -76,4 +101,9 @@ test('the sheet keeps the full library for offline details, once a session and o
   assert.doesNotMatch(api, /platform\.js/);
   const picker = readFileSync(new URL('../src/components/exercises/ExercisePicker.svelte', import.meta.url), 'utf8');
   assert.match(picker, /if \(!isNative\) keep = setTimeout\(\(\) => LtApi\.keepLibraryOffline\(\)/);
+  // Downloaded in a worker: received on the page it blocked the open sheet.
+  assert.match(api, /import\('\.\/library-keeper\.js'\)\.then\(m => m\.keepLibrary\(\)\)/);
+  const keeper = readFileSync(new URL('../src/lib/library-keeper.js', import.meta.url), 'utf8');
+  assert.match(keeper, /new Worker\(new URL\('\.\/library-keeper\.worker\.js', import\.meta\.url\)/);
+  assert.match(keeper, /keepAnswerBody\(path, got\.blob, got\.etag\)/);
 });

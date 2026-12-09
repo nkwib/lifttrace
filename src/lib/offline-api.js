@@ -209,7 +209,19 @@ const _remember = async (key, body, tag = null) => {
 // stays as it is (the tag is a hash of the body).
 const _unchangedSkipped = (key) => /\/api\/exercises$/.test(pathOf(key));
 async function _keepAnswer(key, res) {
-  const tag = _unchangedSkipped(key) ? res.headers.get('etag') : null;
+  const library = _unchangedSkipped(key);
+  // The library is kept as it came, not parsed: parsing and storing it as
+  // objects blocked the page for a second at 4x CPU, while the sheet was
+  // open. It is read back, and parsed, only with no connection.
+  return _keepBody(key, library ? res.headers.get('etag') : null, () => library ? res.clone().blob() : res.clone().json());
+}
+
+/** The library downloaded by a worker (library-keeper.js), kept as the page's own read keeps it. */
+export function keepAnswerBody(url, blob, etag) {
+  return _keepBody(mirrorKey(url), etag, async () => blob);
+}
+
+async function _keepBody(key, tag, read) {
   if (tag && await _tx('meta', 'readonly', s => s.get('etag:' + key)) === tag
     && await _tx('answers', 'readonly', s => s.count(key))) {
     // Not written again, but just used: not the first copy to drop.
@@ -217,7 +229,16 @@ async function _keepAnswer(key, res) {
     await _tx('meta', 'readwrite', s => s.put({ ...seen, [key]: Date.now() }, 'seen'));
     return;
   }
-  await _remember(key, await res.clone().json(), tag);
+  await _remember(key, await read(), tag);
+}
+
+// A kept answer's body: the library is a Blob, parsed when first read and
+// held while it stays the copy kept.
+let _parsed = null;
+async function _body(row) {
+  if (!row || !(row.body instanceof Blob)) return row?.body;
+  if (_parsed?.key !== row.key || _parsed.at !== row.at) _parsed = { key: row.key, at: row.at, body: JSON.parse(await row.body.text()) };
+  return _parsed.body;
 }
 
 /** Drop the least recently kept (or seen) answers, oldest first. */
@@ -240,7 +261,7 @@ async function _trimAnswers() {
  */
 async function _recall(url) {
   const exact = await _tx('answers', 'readonly', s => s.get(mirrorKey(url)));
-  if (exact) return exact.body;
+  if (exact) return _body(exact);
   const path = pathOf(url);
   // Another view of the path is another answer: the add-exercise sheet's lean
   // list (?view=picker) must never answer a screen that reads full rows, nor
@@ -248,11 +269,11 @@ async function _recall(url) {
   const view = _param(url, 'view');
   if (!view) {
     const byPath = await _tx('answers', 'readonly', s => s.get(path));
-    if (byPath) return byPath.body;
+    if (byPath) return _body(byPath);
   }
   const rows = (await _all('answers')).filter(r => pathOf(r.key) === path && _param(r.key, 'view') === view);
   const locale = _param(url, 'locale');
-  return (rows.find(r => _param(r.key, 'locale') === locale) || rows[0])?.body;
+  return _body(rows.find(r => _param(r.key, 'locale') === locale) || rows[0]);
 }
 const _param = (url, name) => new URLSearchParams(String(url).split('?')[1] || '').get(name) || '';
 
@@ -264,10 +285,11 @@ async function _recallExercise(url) {
   const path = pathOf(url), id = path.match(/\/api\/exercises\/(-?\d+)$/)?.[1];
   if (id == null) return undefined;
   const list = path.slice(0, -id.length - 1), locale = _param(url, 'locale');
-  const lists = (await _all('answers')).filter(r => pathOf(r.key) === list && !_param(r.key, 'view') && Array.isArray(r.body))
+  const lists = (await _all('answers')).filter(r => pathOf(r.key) === list && !_param(r.key, 'view') && (Array.isArray(r.body) || r.body instanceof Blob))
     .sort((a, b) => (_param(b.key, 'locale') === locale) - (_param(a.key, 'locale') === locale) || b.at - a.at);
   for (const r of lists) {
-    const row = r.body.find(e => String(e?.id) === id);
+    const body = await _body(r);
+    const row = Array.isArray(body) ? body.find(e => String(e?.id) === id) : null;
     if (row) return row;
   }
   return undefined;
@@ -275,7 +297,7 @@ async function _recallExercise(url) {
 
 /** What was last seen for exactly this call, with no fallback. */
 async function _recallExact(key) {
-  return (await _tx('answers', 'readonly', s => s.get(key)))?.body;
+  return _body(await _tx('answers', 'readonly', s => s.get(key)));
 }
 
 // A day can hold more than one workout (#76). Each is kept under its own id

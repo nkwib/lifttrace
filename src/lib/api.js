@@ -50,14 +50,15 @@ export const LtApi = {
   getExercise: (id) => fetch(`/api/exercises/${id}`, opts).then(_json),
   // The add-exercise sheet lists lean rows and asks for details on demand.
   // With no connection those come from the full library the web app keeps
-  // (offline-api.js), so keep it, once a session, in the background. An
-  // unchanged library is a 304 and is neither parsed nor written again. The
+  // (offline-api.js), so keep it, once a session: downloaded in a worker and
+  // stored unparsed, so the open sheet never waits on it. An unchanged
+  // library (same ETag) is not written again. The
   // phone reads its own database and needs none of this: the picker does not
   // call it there, and this module stays free of the platform one.
   keepLibraryOffline: () => {
     if (_libraryKept) return;
     _libraryKept = true;
-    fetch('/api/exercises', opts).catch(() => { _libraryKept = false; });
+    import('./library-keeper.js').then(m => m.keepLibrary()).catch(() => { _libraryKept = false; });
   },
   addExerciseAlias: (id,text,locale) => fetch(`/api/exercises/${id}/aliases`, {
     ...jsonOpts, method:'POST', body:JSON.stringify({text,locale}),
