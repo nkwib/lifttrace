@@ -415,7 +415,7 @@ export function loadIn(seg, unit) {
 }
 
 function setFrom(seg, unit, laterality) {
-  const set = { reps: seg.reps != null && !seg.approx && seg.kind !== 'amrap' ? seg.reps : 0, weight: loadIn(seg, unit), completed: false, notes: '' };
+  const set = { reps: seg.reps != null && seg.kind !== 'amrap' ? seg.reps : 0, weight: loadIn(seg, unit), completed: false, notes: '' };
   if (seg.kind === 'amrap') set.amrap = true;
   if (seg.rpe != null) set.rpe = seg.rpe;
   if (seg.kind === 'hold' || seg.kind === 'time' || (seg.seconds != null && seg.reps == null)) { set.duration_sec = seg.seconds ?? 0; set.reps = 0; }

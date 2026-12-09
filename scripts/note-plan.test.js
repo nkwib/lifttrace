@@ -67,7 +67,9 @@ test('raw targets stay, unknown reps are blank, per side is unilateral', () => {
   assert.equal(e.sets.length, 3);
   assert.equal(e.sets[0].reps, 0);
   assert.equal(e.load_type, 'unilateral');
-  assert.equal(planToEntries(line('Squat 3x~10 80'), { unit: 'kg' })[0].target_reps, '~10');
+  const about = planToEntries(line('Squat 3x~10 80'), { unit: 'kg' })[0];
+  assert.equal(about.target_reps, '~10');
+  assert.deepEqual(about.sets.map(s => s.reps), [10, 10, 10], 'about 10 prefills 10 and keeps the ~ target');
   const max = planToEntries(line('Squat 3xmax 80'), { unit: 'kg' })[0];
   assert.equal(max.target_reps, 'max');
   assert.equal(max.sets[0].amrap, true);
