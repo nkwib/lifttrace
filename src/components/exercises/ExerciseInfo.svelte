@@ -1,5 +1,5 @@
 <script>
-  import { displayMedia } from '../../lib/catalog/media.js';
+  import { detailMedia, displayMedia } from '../../lib/catalog/media.js';
   import { resolveAssetUrl } from '../../lib/platform.js';
   import { failedMedia, mediaFailed } from '../../lib/media-fallback.js';
   import { _ } from 'svelte-i18n';
@@ -38,7 +38,9 @@
   onDestroy(saveNote);
   $: urls = displayMedia(exercise);
   $: pickerImage = picker && (urls.img_url || urls.gif_url);
-  $: displayed = !pickerImage && urls.video_url ? [urls.video_url, urls.img_url || urls.gif_url] : [urls.img_url,urls.gif_url];
+  let pickerShown = [];
+  // Credits name only what is on screen: the GIF branch hides the still.
+  $: displayed = pickerImage ? pickerShown : detailMedia(urls, $failedMedia);
   $: credits = [...new Map((exercise?.credits || []).filter(c => displayed.includes(c.url) && !$failedMedia.has(c.url))
     .map(c => [JSON.stringify([c.source_url,c.author,c.license,c.license_url]),c])).values()];
   $: rows = history || [];
@@ -50,7 +52,7 @@
 {#if exercise}
   <!-- Media -->
   {#if pickerImage}
-    <PickerMedia {exercise} large />
+    <PickerMedia {exercise} large bind:shown={pickerShown} />
   {:else if urls.video_url}
     <div class="media-card">
       {#if /youtube\.com|youtu\.be/.test(urls.video_url)}

@@ -74,3 +74,22 @@ export function displayMedia(exercise) {
   }
   return exercise || {};
 }
+
+const FRAME = /\.(jpe?g|png|webp)(?:[?#]|$)/i;
+const working = (failed, url) => url && !failed?.has(url) ? url : null;
+// The picker tile: a start and end frame play as a pair, a row shows the
+// still, a large tile animates. `shown` is what a credit may name.
+export function pickerFrames(urls, failed, {large = false, reduced = false} = {}) {
+  const still = working(failed, urls.img_url), other = working(failed, urls.gif_url);
+  const pair = !!still && !!other && other !== still && FRAME.test(other);
+  const first = (reduced || pair || !large ? still : other) || still || other;
+  return {still, other, pair, first, shown: !first ? [] : pair && !reduced ? [first, other] : [first]};
+}
+// The details card outside the picker: a video with its poster, a still
+// pair, else the GIF, else the still.
+export function detailMedia(urls, failed) {
+  if (urls.video_url) return [urls.video_url, urls.img_url || urls.gif_url].filter(Boolean);
+  const still = working(failed, urls.img_url), other = working(failed, urls.gif_url);
+  if (still && other && other !== still && /\.(jpg|jpeg|png|webp)$/i.test(other)) return [still, other];
+  return [other || still].filter(Boolean);
+}

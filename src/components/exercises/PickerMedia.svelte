@@ -1,11 +1,11 @@
 <script>
   import { onMount } from 'svelte';
-  import { displayMedia } from '../../lib/catalog/media.js';
+  import { displayMedia, pickerFrames } from '../../lib/catalog/media.js';
   import { resolveAssetUrl } from '../../lib/platform.js';
-  import { failedMedia, mediaFailed, workingMedia } from '../../lib/media-fallback.js';
+  import { failedMedia, mediaFailed } from '../../lib/media-fallback.js';
   export let exercise;
   export let large = false;
-  let tile, visible = false, reduced = true;
+  let tile, visible = false, reduced = true, still, other, pair, first;
   onMount(() => {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const update = () => reduced = motion.matches;
@@ -16,12 +16,11 @@
     return () => { observer.disconnect(); motion.removeEventListener('change', update); };
   });
   $: urls = displayMedia(exercise);
-  $: still = workingMedia($failedMedia, urls.img_url);
-  $: other = workingMedia($failedMedia, urls.gif_url);
-  $: pair = still && other !== still && /\.(jpe?g|png|webp)(?:[?#]|$)/i.test(other);
+  /** The pictures on screen, for the credits under a large tile. */
+  export let shown = [];
   // A row tile shows the GIF only when it is the only media (owner Q7 C);
   // linked rows can carry a still and another source's GIF. Details animate.
-  $: first = (reduced || pair || !large ? still : other) || still || other;
+  $: ({still, other, pair, first, shown} = pickerFrames(urls, $failedMedia, {large, reduced}));
 
   // Canvas draws the default frame of an animated image. Drawing is allowed
   // for cross-origin images because we never read or export the pixels.
