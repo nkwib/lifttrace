@@ -2,9 +2,13 @@ import { foldText } from '../search-text.js';
 
 function metadataUpsert(table, id, fields) {
   const keys = Object.keys(fields);
+  // A new file under the same media id has not been checked yet.
+  const recheck = table === 'exercise_media'
+    ? `status=CASE WHEN url IS NOT excluded.url THEN NULL ELSE status END,
+        checked_at=CASE WHEN url IS NOT excluded.url THEN NULL ELSE checked_at END,` : '';
   return {
     statement: `INSERT INTO ${table}(id,${keys.join(',')}) VALUES(?,${keys.map(() => '?')})
-      ON CONFLICT(id) DO UPDATE SET ${keys.map(k => `${k}=excluded.${k}`)},
+      ON CONFLICT(id) DO UPDATE SET ${recheck} ${keys.map(k => `${k}=excluded.${k}`)},
         deleted_at=NULL, updated_at=datetime('now')
       WHERE deleted_at IS NOT NULL OR ${keys.map(k => `${k} IS NOT excluded.${k}`).join(' OR ')}`,
     values: [id, ...Object.values(fields)],

@@ -29,6 +29,8 @@ const licenses = {
   1: ['CC-BY-SA 3', 'https://creativecommons.org/licenses/by-sa/3.0/'],
   2: ['CC-BY-SA 4', 'https://creativecommons.org/licenses/by-sa/4.0/'],
   3: ['CC0', 'https://creativecommons.org/publicdomain/zero/1.0/'],
+  4: ['CC-BY 4', 'https://creativecommons.org/licenses/by/4.0/'],
+  5: ['ODbL', 'https://opendatacommons.org/licenses/odbl/'],
 };
 
 function credit(item) {
@@ -80,8 +82,9 @@ export async function fetchWgerRows({ fetchFn = fetch } = {}) {
       const equipment = [...new Set((ex.equipment || []).map(e => EQUIPMENT_MAP[e.id] || e.name || 'Other'))];
       const names = [];
       for (const t of ex.translations || []) {
+        // A language wger added after its list was read: that translation waits.
         const locale = locales.get(t.language);
-        if (!locale) throw new Error(`Unknown wger language ${t.language}`);
+        if (!locale) continue;
         const add = (kind, text, key) => {
           if (text?.trim()) names.push({kind, text:text.trim(), key:key ?? [locale,text], locale, ...credit(t)});
         };
@@ -92,7 +95,10 @@ export async function fetchWgerRows({ fetchFn = fetch } = {}) {
       for (const [kind, items, field] of [['still', ex.images, 'image'], ['video', ex.videos, 'video']]) {
         for (const item of items || []) {
           if (item.is_ai_generated || !item[field]) continue;
-          media.push({ kind, url:item[field], key:item.id ?? item[field], is_main:Number(!!item.is_main), ...credit(item) });
+          // A licence id not in the table: shown with no licence is not an option.
+          const asset = credit(item);
+          if (!asset.license) continue;
+          media.push({ kind, url:item[field], key:item.id ?? item[field], is_main:Number(!!item.is_main), ...asset });
         }
       }
       const preferred = kind => (media.find(m => m.kind === kind && m.is_main) || media.find(m => m.kind === kind))?.url || null;
