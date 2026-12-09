@@ -39,6 +39,8 @@
   --danger-text:   #FF5C5C;
   --hard-text:     #E8833A;
   --info:          #4FC3F7;
+  /* Flame orange (streak and PR celebration chips) as text on its own 12-16% tint: 4.5:1 on every surface. */
+  --flame-ink:     #FF8A2E;
 
   /* Lift-specific semantic colors */
   --lift-sets:     #CE93D8;   /* sets completed */
@@ -86,9 +88,10 @@
   --success-text:  #00704A;
   --warning-text:  #7A5000;
   --danger:        #C5221F;
-  --danger-text:   #C5221F;
+  --danger-text:   #B71C1A;   /* 4.88:1 on its own 14% tint; #C5221F was 4.3 */
   --hard-text:     #9A4A00;
   --info:          #0277BD;
+  --flame-ink:     #9E3D00;
 
   --lift-sets:     #8E24AA;
   --lift-pr:       #F9A825;

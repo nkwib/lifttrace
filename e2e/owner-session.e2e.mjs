@@ -50,9 +50,8 @@ const DONE = /^(Done|Fatto)$/;
 // UI strings that must never show in it-IT. Known today: the diary empty state.
 const ENGLISH = ['Add Exercise', 'Load Workout', 'Today', 'Try '];
 
-// .now-set: tracked in diary-logging. .ws-celeb-chip: the "all sets done" chip is orange on brown,
-// 4.26:1 (AA needs 4.5), found by this test in en; same family as the NOW badge. Not this test's fix.
-const QUIET = { axeExclude: ['.now-set', '.ws-celeb-chip'] };
+// .now-set: tracked in diary-logging.
+const QUIET = { axeExclude: ['.now-set'] };
 const settle = (page) => page.waitForLoadState('networkidle').then(() => page.waitForTimeout(400));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -72,7 +71,7 @@ function expectedRows(note) {
       }
       rows.push({
         text: it.exercise.text, sets: it.sets.length, weights: it.sets.map((s) => s.weight ?? 0),
-        reps: it.sets.map((s) => (s.reps_approx ? null : s.reps)), approx: !!first.reps_approx, distance: first.distance_m,
+        reps: it.sets.map((s) => s.reps), approx: !!first.reps_approx, distance: first.distance_m,
         superset: block.kind === 'superset' ? block.rounds : null,
       });
     }
@@ -133,7 +132,7 @@ async function pasteAll(page, note, blocks) {
 }
 
 // Logs every set done, with what the note parsed. Cells the note leaves blank
-// ("~ 10" reps, the AMRAP drop sets) get the value it implies, nothing else is edited.
+// (the AMRAP drop sets; "~ 10" is prefilled as 10) get the value it implies, nothing else is edited.
 async function logEverySet(page) {
   // Done rows change their button's name (and a finished card may fold away), so
   // always take the first row that still offers "mark complete". Element handles,
@@ -199,8 +198,7 @@ for (const locale of ['it-IT', 'en-US']) {
           const work = row.sets.filter((x) => !x.drop);
           assert.equal(work.length, r.sets, `${r.text}: sets`);
           assert.deepEqual(work.map((x) => Number(x.weight)), r.weights, `${r.text}: loads`);
-          if (r.approx) assert.deepEqual(work.map((x) => Number(x.reps)), r.reps.map(() => 0), `${r.text}: an approximate rep count stays blank`);
-          else if (r.reps[0]) assert.deepEqual(work.map((x) => Number(x.reps)), r.reps, `${r.text}: reps`);
+          if (r.reps[0]) assert.deepEqual(work.map((x) => Number(x.reps)), r.reps, `${r.text}: reps`);
           if (r.drops) assert.deepEqual(row.sets.filter((x) => x.drop).map((x) => Number(x.weight)), Array(r.drops.sets).fill(r.drops.weight), `${r.text}: drops`);
         }
         assert.ok(w.exercises.every((r) => r.sets.every((x) => !x.completed)), 'a paste logs nothing as done');

@@ -345,7 +345,7 @@
     font-size: 12px; font-weight: 700;
     border: 1px solid color-mix(in srgb, #ff7a00 35%, transparent);
     background: color-mix(in srgb, #ff7a00 12%, transparent);
-    color: #ff7a00;
+    color: var(--flame-ink);
     animation: chip-pop 0.5s ease-out both;
     animation-delay: 0.2s;
   }

@@ -4040,7 +4040,7 @@
     border-radius: var(--radius-full);
     background: color-mix(in srgb, #ff7a00 16%, transparent);
     border: 1px solid color-mix(in srgb, #ff7a00 35%, transparent);
-    color: #ff7a00;
+    color: var(--flame-ink);
     font-size: 11px; font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

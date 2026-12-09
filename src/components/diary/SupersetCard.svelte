@@ -866,7 +866,7 @@
     font-size: 11px; font-weight: 700; color: var(--text-3);
     text-transform: uppercase; letter-spacing: 0.06em; flex-shrink: 0;
   }
-  .ss-round.current .ss-round-title { color: var(--accent); }
+  .ss-round.current .ss-round-title { color: var(--accent-ink); }
   .ss-round-fold { font-size: 18px; color: var(--text-3); }
 
   /* A done round, folded: one line of what was lifted. */

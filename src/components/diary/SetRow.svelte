@@ -716,6 +716,8 @@
     .set-row.hold .set-field:not(.weight-field) { padding: 0 2px; gap: 2px; }
   }
   .set-row.done { opacity: 0.6; }
+  /* The fade multiplies with the muted unit colour (about 2.5:1 on both themes); full text colour under the fade is 6:1 or better. */
+  .set-row.done .set-unit { color: var(--text-1); }
   /* A clip on this set. Sits opposite the PR badge so the two never fight
      for the same corner, and stays small: it marks the row, the player is
      where the clip actually lives. */
