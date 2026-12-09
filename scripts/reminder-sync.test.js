@@ -35,9 +35,21 @@ const syncEvent = (tables) => {
 // The App's wiring: the handler goes straight on the window.
 for (const ev of ['lt:training-changed', 'lt:sync-complete', 'lt:watch-saved']) window.addEventListener(ev, rescheduleRemindersSoon);
 
+// A pass awaits dynamic imports that go through the module-hooks thread, so
+// how long it takes depends on host load: no fixed wait or number of event-loop
+// turns is enough. Passes run one at a time (scheduleNativeReminders chains
+// them), so a pass we queue ourselves ends after every pass queued before it.
+// Its own calls are counted once here and taken off after each settle.
+await scheduleNativeReminders({ weekly: false });
+const ownPass = { ...globalThis.__rem.calls };
+reset();
+
 // One poll every 30 seconds: the 2-second debounce fires between them, and
-// the pass it starts (dynamic import of the API included) is let finish.
-const settle = () => new Promise(r => setTimeout(r, 30));
+// the pass it starts is let finish.
+const settle = async () => {
+  await scheduleNativeReminders({ weekly: false });
+  for (const k in ownPass) globalThis.__rem.calls[k] -= ownPass[k];
+};
 async function poll(events) {
   for (const e of events) {
     mock.timers.enable({ apis: ['setTimeout'] });
