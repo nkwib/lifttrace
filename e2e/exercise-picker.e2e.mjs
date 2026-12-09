@@ -43,8 +43,22 @@ for (const width of [390,360]) {
       assert.equal(await info.count(),1);
       await expectClean(page,'picker-search-' + width);
       await screenshot(page,'search',width);
+      // The full row comes after the history: the history is still asked once.
+      const histories = [];
+      page.on('request', r => { if (r.url().includes('/api/workout/history/')) histories.push(r.url()); });
+      let fullRow;
+      const fullServed = new Promise(resolve => { fullRow = resolve; });
+      await page.route(new RegExp('/api/exercises/' + lat.id + '(\\?|$)'), async route => {
+        await new Promise(r => setTimeout(r, 400));
+        await route.continue();
+        fullRow();
+      });
       await info.click();
       await page.locator('.tile.large img').first().waitFor();
+      await fullServed;
+      await page.waitForTimeout(300);
+      assert.equal(histories.length, 1);
+      await page.unroute(new RegExp('/api/exercises/' + lat.id + '(\\?|$)'));
       await expectClean(page,'picker-details-' + width);
       await screenshot(page,'details',width);
       await page.keyboard.press('Escape');

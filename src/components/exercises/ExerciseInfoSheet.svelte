@@ -24,13 +24,18 @@
   let notFound = false;
 
   // Again when the exercise given changes while open: the picker passes its
-  // list row first, then the full row once loaded.
+  // list row first, then the full row once loaded. The history is the same
+  // for both, so it is asked once per exercise and per opening.
+  let historyOf = null;
+  $: if (!open) historyOf = null;
   $: if (open) loadIfNeeded(exercise);
 
   async function loadIfNeeded() {
     notFound = false;
     if (exercise) {
       loaded = exercise;
+      if (historyOf === exercise.id) return;
+      historyOf = exercise.id;
       try { history = await LtApi.getWorkoutHistory(exercise.id); } catch { history = []; }
       return;
     }
