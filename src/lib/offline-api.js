@@ -632,6 +632,9 @@ async function _flushOnce() {
       // server it had made it, create-keys.js): what it asked for was done,
       // so it goes quietly rather than as a refusal.
       if (res.status === 410 && answer?.gone === true) { if (op.key) done.add(op.key); continue; }
+      // An alias a server from before aliases has no route for: the name is
+      // kept on this device anyway (exerciseAliases), nothing was refused.
+      if (res.status === 404 && op.kind?.startsWith('alias-')) { if (op.key) done.add(op.key); continue; }
       // A server that is struggling deserves another go later, and everything
       // behind this waits with it so nothing arrives out of order.
       if (shouldRetryStatus(res.status)) { stopped = { error: message }; break; }

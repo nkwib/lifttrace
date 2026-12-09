@@ -2498,6 +2498,8 @@ async function _serverHasNoAccounts() {
   catch { return false; }
 }
 
+const aliasRoute = path => /^\/api\/exercises\/-?\d+\/aliases(\/|$)/.test(String(path || '').split('?')[0]);
+
 // Will trying again help? A struggling (5xx), slow (408) or busy (429)
 // server, yes. Any other answer is the server's considered one.
 const _retryable = (status) => !status || status >= 500 || status === 408 || status === 429;
@@ -2717,9 +2719,10 @@ async function _flushQueue(token = getAuthToken(), gen = accountGen()) {
           result.retained++;
           break;
         }
-        if ((e.status === 404 && payload.method === 'DELETE') || e.status === 410) {
+        if ((e.status === 404 && (payload.method === 'DELETE' || aliasRoute(payload.path))) || e.status === 410) {
           // Already gone (deleted on the web meanwhile, say): what was
-          // asked for is done. 410: a create sent again whose row was
+          // asked for is done. An alias a server from before aliases has no
+          // route for: the name stays on this device (exerciseAliases). 410: a create sent again whose row was
           // deleted since: nothing to make again, and nothing to keep here.
           if (e.status === 410 && own != null) {
             waiting.delete(own);
