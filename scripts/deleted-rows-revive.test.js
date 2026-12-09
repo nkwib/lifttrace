@@ -31,7 +31,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import test from 'node:test';
+import test, { describe } from 'node:test';
 
 const serverRequire = createRequire(new URL('../server/package.json', import.meta.url));
 let Database = null;
@@ -133,6 +133,10 @@ const makeWorkout = async () => {
 const deletedWorkout = () => afterDelete(makeWorkout, 'workout_log', true);
 const workoutRow = async (id) => pulledRow('workout_log', id);
 
+// The tests wait for real second boundaries (nextSecond) to order their
+// timestamps, and each works on rows of its own, so they share the server and
+// run side by side: the waits overlap instead of adding up (190 s -> ~30 s).
+describe('revive and delete rules', { concurrency: 8 }, () => {
 test('workout push: an edit made before the delete writes nothing; the device gets the deleted workout', { skip }, async () => {
   const { id, row, before } = await deletedWorkout();
   const was = await workoutRow(id);
@@ -1090,4 +1094,5 @@ test('a copy dated in the future counts as made now, so it brings a deleted row 
   assert.equal((await progRow(id)).deleted_at, null);
   assert.ok(Date.parse(times('programs', id).deleted_at) <= Date.now() + 5000, 'stamped no later than now');
   assert.ok(Date.parse(times('programs', id).deleted_at) > Date.parse(deleteAt));
+});
 });
