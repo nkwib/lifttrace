@@ -296,6 +296,12 @@ function _exerciseLibrary() {
 export function startScheduler() {
   logger.info('[scheduler] Starting 15-minute tick loop');
   pruneMarkers(db);
+  // Tests that fake the clock run the tick when they are ready (SIGUSR2)
+  // instead of racing the 30 s timer on a busy machine.
+  if (process.env.NODE_ENV === 'test' && process.env.SCHEDULER_MANUAL_TICK === '1') {
+    process.on('SIGUSR2', () => { _tick(); });
+    return;
+  }
   // Run first tick after 30s (let server finish startup)
   setTimeout(() => {
     _tick();

@@ -9,7 +9,7 @@
  * after the last finished, the first with none), never one of a program
  * deleted elsewhere (a third-party client's push).
  *
- * The real server and scheduler (first pass 30 s in), on a clock at 12:05
+ * The real server and scheduler (first pass started by the test), on a clock at 12:05
  * UTC, which is 02:05 the next day in the server's zone (Kiritimati, UTC+14)
  * and 01:05 the same day in Pago Pago (UTC-11), with a stand-in ntfy.
  */
@@ -53,7 +53,7 @@ const PEOPLE = {
   ppl3: ['02:00', null, 'ppl3'],
   ppl0: ['02:00', null, 'ppl0'],
 };
-let proc, dir, ntfy, started;
+let proc, dir, ntfy;
 const pushes = [];
 
 test.before(async () => {
@@ -71,10 +71,9 @@ test.before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'lt-sched-zone-'));
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
-  started = Date.now();
   proc = spawn(process.execPath, ['--import', CLOCK, 'index.js'], {
     cwd: fileURLToPath(new URL('../server/', import.meta.url)),
-    env: { ...cleanEnv(), TZ: 'Pacific/Kiritimati', PORT: String(port), DB_PATH: join(dir, 'lt.db'), UPLOADS_PATH: join(dir, 'uploads'), BACKUPS_PATH: join(dir, 'backups'), JWT_SECRET: 'lt-sched-zone-test-0123456789abcdef0123456789', INSECURE_COOKIES: '1', NODE_ENV: 'test', LOG_LEVEL: 'error', UPDATE_CHECK: 'off' },
+    env: { ...cleanEnv(), TZ: 'Pacific/Kiritimati', PORT: String(port), DB_PATH: join(dir, 'lt.db'), UPLOADS_PATH: join(dir, 'uploads'), BACKUPS_PATH: join(dir, 'backups'), JWT_SECRET: 'lt-sched-zone-test-0123456789abcdef0123456789', INSECURE_COOKIES: '1', NODE_ENV: 'test', SCHEDULER_MANUAL_TICK: '1', LOG_LEVEL: 'error', UPDATE_CHECK: 'off' },
     stdio: 'ignore',
   });
   for (let i = 0; i < 300; i++) {
@@ -125,7 +124,8 @@ test.before(async () => {
       }
     }
   }
-  assert.ok(Date.now() < started + 28000, "setup ran past the scheduler's first pass: rerun on a less busy machine");
+  // The first pass is ours to start (SCHEDULER_MANUAL_TICK), once everything is set up.
+  proc.kill('SIGUSR2');
   // kept0100 is due on old and new code alike: it marks the first pass.
   for (let i = 0; i < 180 && !pushes.some((p) => p.topic === 'lt-kept0100'); i++) await sleep(500);
   await sleep(3000);

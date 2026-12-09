@@ -8,7 +8,7 @@
  * across midnight in the late direction, so a 23:55 reminder still fires at
  * 00:05 and one for 00:05 never goes out the evening before.
  *
- * The real server and scheduler (first pass 30 s in), on a clock at 00:05
+ * The real server and scheduler (first pass started by the test), on a clock at 00:05
  * UTC, with a stand-in ntfy.
  */
 import assert from 'node:assert/strict';
@@ -41,7 +41,7 @@ const PEOPLE = { at0000: '00:00', at2355: '23:55', at2230: '22:30', at0015: '00:
 // Weekly summaries at 23:50: Wednesday's (just missed, due late on Thursday
 // 00:05) and Thursday's (due tonight, not this morning). Oct 15 2026 is a Thursday.
 const WEEKLY = { wed2350: 3, thu2350: 4 };
-let proc, dir, ntfy, started;
+let proc, dir, ntfy;
 const pushes = [];
 
 test.before(async () => {
@@ -59,10 +59,9 @@ test.before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'lt-midnight-'));
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
-  started = Date.now();
   proc = spawn(process.execPath, ['--import', CLOCK, 'index.js'], {
     cwd: fileURLToPath(new URL('../server/', import.meta.url)),
-    env: { ...cleanEnv(), TZ: 'UTC', PORT: String(port), DB_PATH: join(dir, 'lt.db'), UPLOADS_PATH: join(dir, 'uploads'), BACKUPS_PATH: join(dir, 'backups'), JWT_SECRET: 'lt-midnight-test-0123456789abcdef0123456789', INSECURE_COOKIES: '1', NODE_ENV: 'test', LOG_LEVEL: 'error', UPDATE_CHECK: 'off' },
+    env: { ...cleanEnv(), TZ: 'UTC', PORT: String(port), DB_PATH: join(dir, 'lt.db'), UPLOADS_PATH: join(dir, 'uploads'), BACKUPS_PATH: join(dir, 'backups'), JWT_SECRET: 'lt-midnight-test-0123456789abcdef0123456789', INSECURE_COOKIES: '1', NODE_ENV: 'test', SCHEDULER_MANUAL_TICK: '1', LOG_LEVEL: 'error', UPDATE_CHECK: 'off' },
     stdio: 'ignore',
   });
   for (let i = 0; i < 300; i++) {
@@ -92,7 +91,8 @@ test.before(async () => {
       await j('PUT', '/api/settings', { key, value }, t);
     }
   }
-  assert.ok(Date.now() < started + 28000, "setup ran past the scheduler's first pass: rerun on a less busy machine");
+  // The first pass is ours to start (SCHEDULER_MANUAL_TICK), once everything is set up.
+  proc.kill('SIGUSR2');
   // The 23:55 reminder fires on old and new code alike: it marks the first pass.
   for (let i = 0; i < 180 && !pushes.some((p) => p.topic === 'lt-at2355'); i++) await sleep(500);
   await sleep(3000);
